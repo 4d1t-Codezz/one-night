@@ -13,7 +13,7 @@ Title -> 569-show list with sources -> planner -> walk-in -> first song with the
 Anything after the first seconds of song 1: breaks, finale, results, pause, mic, own files, each effect from its button, other walk-ins, phone size, sound chain (bass level and clipping not measured).
 
 ## Next steps
-1. raw/beats2.json is filled by tools/find_beats2.py (74 songs logged at 16:33). When done, run tools/build_songs.py again; public/*.json was made from a partial run (35 songs matched). Father Stretch My Hands Pt. 1 had no beat then; pick default songs that have one.
+1. Beat lookup finished and public/*.json rebuilt from it. Songs without "beat":1 in public/songs.json still need tapping (B) or another source; pick default songs that have one.
 2. Play a full show with tools/play.py (steps on stdin), then phone size 390x844 touch.
 3. Offline sound render, then backstage, drive, party, launcher.
 Dev server: npm run dev (5203). Use localhost, not 127.0.0.1.
