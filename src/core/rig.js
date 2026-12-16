@@ -62,7 +62,7 @@ if(h<0.){if(!in0)discard;t0=0.;t1=far;}else{h=sqrt(h);float x=(-B-h)/(2.*A),y=(-
 t0=max(t0,0.);t1=min(t1,far);float s0=(a0-cv)/dv,s1=(a0+P.w-cv)/dv;if(s0>s1){float s=s0;s0=s1;s1=s;}t0=max(t0,s0);t1=min(t1,s1);if(t1<=t0)discard;
 float n=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+fract(uT*7.13))),dt=(t1-t0)/float(STEPS),sum=0.;
 for(int i=0;i<STEPS;i++){vec3 p=ro+rd*(t0+(float(i)+n)*dt);float y=dot(p-ap,D.xyz),r=length(p-ap-D.xyz*y)/(y*ta),l=y-a0;float e=1.-smoothstep(1.-E.y,1.,r);e*=mix(1.,1.-r*r*.55,.8);float f=1.-l/P.w;float g=e*f*f/(1.+y*y*ta*ta*E.z);vec3 k=p*.045+vec3(uT*.012,-uT*.02,uT*.008);float m=textureLod(uNoise,k,0.).r*.65+textureLod(uNoise,k*3.1+.3,0.).r*.35;g*=mix(1.,smoothstep(.25,.8,m)*2.,.62);if(E.w>.5)g*=blocked(p,P.xyz-D.xyz*a0*.2);sum+=g;}
-float toward=max(dot(rd,-D.xyz),0.);float ph=.55+1.9*pow(toward,6.)+9.*pow(toward,60.);o=vec4(C.rgb*C.w*sum*dt*ph*uHaze*.075,0.);}` });
+float toward=max(dot(rd,-D.xyz),0.);float ph=.55+1.9*pow(toward,6.)+9.*pow(toward,60.);o=vec4(C.rgb*C.w*sum*dt*ph*uHaze*.075,1.);}` });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(this.mesh);
   }
   steps(n) { if (this.mat.defines.STEPS !== n) { this.mat.defines.STEPS = n; this.mat.needsUpdate = true; } }

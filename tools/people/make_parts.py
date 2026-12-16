@@ -20,13 +20,13 @@ def neckcut(q, r=.078, up=0): # a round collar that tilts forward
 top = W('Spine', 'Chest', 'Hips', 'LShoulder', 'RShoulder', 'LArm', 'RArm', 'LFore', 'RFore') > .5
 # loose trousers that stack over the boots
 sel = (W('Hips', 'LUpLeg', 'RUpLeg', 'LLeg', 'RLeg', 'LFoot', 'RFoot') > .5) & (S[:, 1] < hip + .10) & (S[:, 1] > .05); h = np.clip((S[:, 1] - knee) / (hip - knee), 0, 1); r = (.044 - .026 * h) * big
-v, t = shell(S[sel], r[sel], vox=.011, smooth=1.2, keep=lambda q: lo(hip + .085 - q[:, 1], q[:, 1] - .075)); v, t = remesh(v, t, .0145 if which == 'ye' else .02)
+v, t = shell(S[sel], r[sel], vox=.011, smooth=1.2, keep=lambda q: lo(hip + .085 - q[:, 1], q[:, 1] - .075)); v, t = remesh(v, t, .0145)
 v, t = drape('pants', v, t, body, lambda q: np.maximum(np.clip((q[:, 1] - hip - .05) / .02, 0, 1), np.clip((.095 - q[:, 1]) / .012, 0, 1)), grow=.14, bend=3, stiff=12, mass=.4); parts['pants'] = rim(v, t)
 over = lambda y0, r: (parts['pants'][0][::2][parts['pants'][0][::2][:, 1] > y0], r) # tops are cut big enough to start outside the trousers
 def add(pts, rad, y0, r): q, e = over(y0, r); return np.vstack([pts, q]), np.append(rad, np.full(len(q), e))
 # heavy jacket or hoodie: boxy body, long full sleeves bunched at the wrist, short at the hip
 sel = top & (S[:, 1] > hip - .02); r = np.where(W('LFore', 'RFore') > .5, .040, np.where(W('LArm', 'RArm') > .5, .052, .060)) * big
-q_, r_ = add(S[sel], r[sel], hip - .03, .022); v, t = shell(q_, r_, vox=.012, smooth=1.6, close=3, keep=lambda q: lo(q[:, 1] - hip - .015, up_to_wrist(q, .99), neckcut(q, .08, .02))); v, t = remesh(v, t, .0155 if which == 'ye' else .022)
+q_, r_ = add(S[sel], r[sel], hip - .03, .022); v, t = shell(q_, r_, vox=.012, smooth=1.6, close=3, keep=lambda q: lo(q[:, 1] - hip - .015, up_to_wrist(q, .99), neckcut(q, .08, .02))); v, t = remesh(v, t, .0155)
 v, t = drape('jacket', v, t, body, others=[parts['pants'][:2]], pin=lambda q: np.maximum.reduce([np.clip((q[:, 1] - ny + .07) / .04, 0, 1) * (np.abs(q[:, 0]) < .15), cuff(q, .97, .03), np.clip((hip + .035 - q[:, 1]) / .02, 0, 1)]), grow=.16, bend=6, stiff=14, mass=.5); parts['jacket'] = rim(v, t)
 # long loose tee, down to the top of the thigh
 legs = W('LUpLeg', 'RUpLeg') > .5; hem = hip - (.20 if which == 'ye' else .06) * k; sel = (top | (legs & (S[:, 1] > hem - .05))) & ((W('LArm', 'RArm', 'LFore', 'RFore') < .5) | (np.abs(S[:, 0]) < arm['L'][1][0] + .03)); r = np.where(W('LArm', 'RArm') > .5, .032, .036) * big; half = arm['L'][0] * .25 + arm['L'][1] * .75
@@ -36,7 +36,9 @@ def slv(q):
     return ok
 q_, r_ = add(S[sel], r[sel], hem - .05, .024); c_ = np.random.default_rng(0); q_ = np.vstack([q_, np.stack([c_.uniform(-.03, .03, 500), c_.uniform(hem - .05, hip, 500), c_.uniform(-.07, .09, 500)], 1)]); r_ = np.append(r_, np.full(500, .05))
 v, t = shell(q_, r_, vox=.011, smooth=1.7, close=5, keep=lambda q: lo(q[:, 1] - hem, slv(q), neckcut(q, .072)))
-v, t = remesh(v, t, .0145 if which == 'ye' else .02); v, t = drape('tee', v, t, body, others=[parts['pants'][:2]], pin=lambda q: np.clip((q[:, 1] - ny + .05) / .03, 0, 1) * (np.abs(q[:, 0]) < .13), grow=.02, bend=1.2, stiff=8, mass=.2); parts['tee'] = rim(v, t, .006)
+v, t = remesh(v, t, .0145); nn = normals(v, t); an = np.arctan2(v[:, 0], v[:, 2] + .01); lw = np.clip((ny - .12 - v[:, 1]) / (ny - .12 - hem), 0, 1); trunk = np.clip((arm['L'][0][0] * 1.05 - np.abs(v[:, 0])) / .05, 0, 1) # cut straight, with soft folds that deepen toward the hem
+fold = np.sin(an * 7 + 2.1 * np.sin(v[:, 1] * 5)) * .5 + np.sin(an * 12.3 + 1.3 + v[:, 1] * 4) * .35 + np.sin(an * 4.1 - v[:, 1] * 9) * .35; slack = np.sin(v[:, 1] * 38 + np.sin(an * 3) * 2.5) * (1 - np.abs(lw - .75) * 2).clip(0, 1)
+v = v + nn * ((fold * (.004 + .011 * lw) + slack * .004 + .012 * lw) * trunk * np.clip(lw * 4, 0, 1))[:, None]; parts['tee'] = rim(v, t, .006, 2)
 # boots: soft upper and a thick sole that sits 3 cm below the bare foot
 sel = (W('LFoot', 'LToe', 'RFoot', 'RToe', 'LLeg', 'RLeg') > .5) & (S[:, 1] < .24); up, ut = shell(S[sel], np.full(sel.sum(), .014), vox=.006, smooth=2.2, close=4, keep=lambda q: .215 - q[:, 1])
 def shells(pts, rad, **kw):

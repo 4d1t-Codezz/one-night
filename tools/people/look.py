@@ -1,7 +1,7 @@
 # quick picture of the parts. usage: look.py ye out.png part,part ...
 import sys, numpy as np, bpy, math
 w, out, *sets = sys.argv[1:]; d = np.load(f'raw/parts/{w}.npz'); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rest = '_rest' if '--t' not in sets else '_v'; sets = [s for s in sets if s != '--t']
-C = {'jacket': (.045, .045, .05), 'tee': (.5, .42, .33), 'pants': (.09, .09, .1), 'boot': (.22, .16, .1), 'sole': (.5, .4, .28), 'mask': (.05, .05, .05), 'hood': (.045, .045, .05), 'hands': (.2, .11, .07), 'head': (.2, .11, .07), 'arms': (.2, .11, .07), 'cap': (.02, .02, .02)}
+C = {'jacket': (.045, .045, .05), 'tee': (.5, .42, .33), 'pants': (.09, .09, .1), 'boot': (.22, .16, .1), 'sole': (.5, .4, .28), 'mask': (.05, .05, .05), 'hood': (.045, .045, .05), 'hands': (.2, .11, .07), 'head': (.2, .11, .07), 'arms': (.2, .11, .07), 'cap': (.02, .02, .02), 'cap_short': (.02,.02,.02), 'cap_curly': (.02,.02,.02), 'cap_long': (.05,.03,.02), 'cap_bun': (.03,.02,.02)}
 for i, s in enumerate(sets):
     for a, rz in ((0, 0), (1, 2.4)):
         for n in s.split(','):
