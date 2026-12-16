@@ -1,0 +1,1 @@
+export default { base: './', server: { port: 5203, strictPort: true, host: '127.0.0.1', watch: { ignored: ['**/raw/**', '**/shots/**', '**/.venv/**', '**/tools/**'] } }, build: { target: 'esnext', chunkSizeWarningLimit: 2500 } };

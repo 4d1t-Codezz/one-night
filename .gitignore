@@ -1,0 +1,8 @@
+node_modules
+dist
+.venv
+raw
+shots/*
+!shots/keep
+*.wav
+__pycache__
