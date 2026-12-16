@@ -9,3 +9,10 @@ with sync_playwright() as p:
     except Exception as e: print('not ready'); print('\n'.join(bad)[:6000]); sys.exit(1)
     for i, part in enumerate(js.split('|')): print(i, g.evaluate(part)); g.wait_for_timeout(120); g.screenshot(path=f'shots/{out}{i}.png')
     print('\n'.join(dict.fromkeys(bad))[:5000]); b.close()
+
+from PIL import Image
+n = len(js.split('|'))
+if n > 1:
+    c = 2; a = [Image.open(f'shots/{out}{i}.png') for i in range(n)]; w, hh = a[0].size; o = Image.new('RGB', (w * c, hh * ((n + 1) // c)))
+    for i, x in enumerate(a): o.paste(x, (i % c * w, i // c * hh))
+    k = min(1, 1900 / o.width); o.resize((int(o.width * k), int(o.height * k)), Image.LANCZOS).save(f'shots/{out}.png')

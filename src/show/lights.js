@@ -1,11 +1,11 @@
 // The lighting desk: groups of lamps that run patterns in time with the song, coloured by the chosen mood.
 import * as THREE from 'three';
 export const MOODS = {
-  amber: { name: 'Amber', note: 'Warm sodium light in thick fog', a: [1, 0.42, 0.10], b: [1, 0.68, 0.34], key: [1, 0.86, 0.68], haze: 1.05, amb: [0.012, 0.007, 0.004], fog: [0.011, 0.0055, 0.002], css: '#ff8a2a' },
-  white: { name: 'White', note: 'Clean and hard, almost no colour', a: [0.92, 0.96, 1], b: [1, 0.9, 0.78], key: [1, 0.97, 0.92], haze: 0.8, amb: [0.009, 0.009, 0.011], fog: [0.005, 0.0056, 0.0066], css: '#f3f1ec' },
-  red: { name: 'Red', note: 'Deep red with white hits', a: [1, 0.045, 0.02], b: [1, 0.20, 0.10], key: [1, 0.72, 0.62], haze: 1, amb: [0.011, 0.003, 0.003], fog: [0.010, 0.0014, 0.001], css: '#e0261a' },
-  cold: { name: 'Cold', note: 'Steel blue, slow and empty', a: [0.22, 0.50, 1], b: [0.62, 0.84, 1], key: [0.86, 0.94, 1], haze: 0.95, amb: [0.005, 0.008, 0.014], fog: [0.0018, 0.0046, 0.0095], css: '#6fa8ff' },
-  dawn: { name: 'Dawn', note: 'Teal below, orange above', a: [1, 0.36, 0.10], b: [0.08, 0.68, 0.74], key: [1, 0.9, 0.78], haze: 0.95, amb: [0.007, 0.008, 0.010], fog: [0.0055, 0.0045, 0.0046], css: '#39b3ae' },
+  amber: { name: 'Amber', note: 'Warm sodium light in thick fog', a: [1, 0.42, 0.10], b: [1, 0.68, 0.34], key: [1, 0.80, 0.58], haze: 1.05, amb: [0.030, 0.016, 0.008], fog: [0.011, 0.0055, 0.002], css: '#ff8a2a' },
+  white: { name: 'White', note: 'Clean and hard, almost no colour', a: [0.92, 0.96, 1], b: [1, 0.9, 0.78], key: [1, 0.97, 0.92], haze: 0.8, amb: [0.022, 0.022, 0.026], fog: [0.005, 0.0056, 0.0066], css: '#f3f1ec' },
+  red: { name: 'Red', note: 'Deep red with white hits', a: [1, 0.045, 0.02], b: [1, 0.20, 0.10], key: [1, 0.72, 0.62], haze: 1, amb: [0.028, 0.007, 0.006], fog: [0.010, 0.0014, 0.001], css: '#e0261a' },
+  cold: { name: 'Cold', note: 'Steel blue, slow and empty', a: [0.22, 0.50, 1], b: [0.62, 0.84, 1], key: [0.86, 0.94, 1], haze: 0.95, amb: [0.011, 0.018, 0.032], fog: [0.0018, 0.0046, 0.0095], css: '#6fa8ff' },
+  dawn: { name: 'Dawn', note: 'Teal below, orange above', a: [1, 0.36, 0.10], b: [0.08, 0.68, 0.74], key: [1, 0.9, 0.78], haze: 0.95, amb: [0.017, 0.018, 0.021], fog: [0.0055, 0.0045, 0.0046], css: '#39b3ae' },
 };
 const PATTERNS = {
   still: () => [0, 0, 1], breathe: (u, v, b) => [0, 0, 0.7 + 0.3 * Math.sin(b * 0.39 + u * 3)], pulse: (u, v, b, t, p) => [0, 0, 0.18 + 1.1 * p], down: () => [0, 0, 0.9],
