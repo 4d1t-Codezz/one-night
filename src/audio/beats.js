@@ -20,9 +20,11 @@ export function curves(x, sr) {
   }
   const loc = smooth(flux, Math.round(FPS * 0.6)), on = flux.map((v, i) => Math.max(0, v - loc[i])), q = pct(on, 0.98) || 1; return { n, on: on.map(v => Math.min(2, v / q)), low, all, lowFlux };
 }
-export function tempo(on, { lo = 62, hi = 178 } = {}) {
-  const ac = lag => { const a = Math.floor(lag), f = lag - a; let s = 0; for (let i = 0; i + a + 1 < on.length; i++) s += on[i] * (on[i + a] * (1 - f) + on[i + a + 1] * f); return s / (on.length - lag); }; let best = [0, 0]; const sc = bpm => { const L = FPS * 60 / bpm; return (0.7 * ac(L) + ac(L * 2) + ac(L * 4)) * Math.exp(-0.5 * (Math.log2(bpm / 104) / 0.75) ** 2); };
-  for (let b = lo; b <= hi; b += 0.5) { const s = sc(b); if (s > best[1]) best = [b, s]; } for (let b = best[0] - 0.6, c = best[0]; b <= c + 0.6; b += 0.05) { const s = sc(b); if (s > best[1]) best = [b, s]; } return best[0];
+export function tempo(on, low = null, { lo = 62, hi = 178 } = {}) {
+  const ac = (x, lag) => { const a = Math.floor(lag), f = lag - a; let s = 0; for (let i = 0; i + a + 1 < x.length; i++) s += x[i] * (x[i + a] * (1 - f) + x[i + a + 1] * f); return s / (x.length - lag); }, peak = (x, L) => Math.max(ac(x, L - 1), ac(x, L), ac(x, L + 1)), all = ac(on, 0) || 1, lz = low ? ac(low, 0) || 1 : 1;
+  // high sounds alone can fit a wrong, two-thirds tempo; kicks and bass notes cannot, so they get their own vote
+  const sc = bpm => { const L = FPS * 60 / bpm; let s = (0.7 * ac(on, L) + ac(on, L * 2) + ac(on, L * 4)) / all; if (low) s += 0.8 * (0.6 * peak(low, L) + peak(low, L * 2) + peak(low, L * 4)) / lz; return s * Math.exp(-0.5 * (Math.log2(bpm / 104) / 0.75) ** 2); }; let best = [0, 0];
+  for (let b = lo; b <= hi; b += 0.5) { const s = sc(b); if (s > best[1]) best = [b, s]; } low = null; best[1] = 0; const c = best[0]; for (let b = c - 0.6; b <= c + 0.6; b += 0.05) { const s = sc(b); if (s > best[1]) best = [b, s]; } return best[0];
 }
 export function track(on, bpm, tight = 260) {
   const P = FPS * 60 / bpm, n = on.length, sm = new Float32Array(n), C = new Float32Array(n), B = new Int32Array(n).fill(-1), w = 2; for (let i = 0; i < n; i++) { let s = 0, t = 0; for (let k = -w * 2; k <= w * 2; k++) { const g = Math.exp(-0.5 * (k / w) ** 2); if (on[i + k] !== undefined) { s += on[i + k] * g; t += g; } } sm[i] = s / t; } const q = pct(sm, 0.95) || 1;
@@ -34,7 +36,7 @@ export function steady(b, w = 8) { return b.map((_, i) => { const a = Math.max(0
 
 /** x: one channel of sound. Returns { bpm, beats (seconds), first (index of the first strong beat of a bar), kick, loud, drops } */
 export function analyze(x, sr) {
-  const c = curves(x, sr), bpm0 = tempo(c.on), off = 512 / 44100, raw = track(c.on, bpm0).map(f => f / FPS + off); const beats = steady(raw); const gaps = beats.slice(1).map((v, i) => v - beats[i]).sort((a, b) => a - b), bpm = gaps.length ? 60 / gaps[gaps.length >> 1] : bpm0;
+  const c = curves(x, sr), punch = c.low.map((v, i) => i > 1 ? Math.max(0, v - c.low[i - 2]) : 0), bpm0 = tempo(c.on, punch), off = 512 / 44100, raw = track(c.on, bpm0).map(f => f / FPS + off); const beats = steady(raw); const gaps = beats.slice(1).map((v, i) => v - beats[i]).sort((a, b) => a - b), bpm = gaps.length ? 60 / gaps[gaps.length >> 1] : bpm0;
   const at = t => Math.max(0, Math.min(c.n - 1, Math.round((t - off) * FPS))), ph = [0, 0, 0, 0]; beats.forEach((t, i) => { let m = 0; for (let k = -2; k <= 2; k++) m = Math.max(m, c.lowFlux[at(t) + k] || 0); ph[i % 4] += m; }); const first = ph.indexOf(Math.max(...ph));
   const ql = pct(c.low, 0.97) || 1, qa = pct(c.all, 0.97) || 1, kick = c.low.map(v => Math.min(1.2, v / ql)), slow = smooth(c.all.map(v => Math.min(1.2, v / qa)), Math.round(FPS * 1.2)), bass = smooth(kick, Math.round(FPS * 2)), top = pct(bass, 0.9) || 1; bass.forEach((v, i) => { bass[i] = v / top; });
   // the moments where the low end comes in hard, snapped to the start of a bar
