@@ -38,7 +38,7 @@ export class Actor {
     for (let b = 0; b < NB; b++) { this.bones[b].position.copy(P[b]); this.bones[b].quaternion.copy(G[b]); }
   }
   holdMic(w) { // two-bone reach: wrist goes where the microphone needs it, elbow stays low
-    const { G, P, J } = this, h = G[4], mouth = v0.set(0, -0.03, 0.125).applyQuaternion(h).add(P[4]), Z = new THREE.Vector3(0.10, 0.66, -0.74).applyQuaternion(h).normalize(), F = new THREE.Vector3(0.86, 0.42, 0.28).applyQuaternion(h); F.addScaledVector(Z, -F.dot(Z)).normalize();
+    const { G, P, J } = this, h = G[4], mouth = v0.set(...(this.micAt || [0, -0.03, 0.125])).applyQuaternion(h).add(P[4]), Z = new THREE.Vector3(0.10, 0.66, -0.74).applyQuaternion(h).normalize(), F = new THREE.Vector3(0.86, 0.42, 0.28).applyQuaternion(h); F.addScaledVector(Z, -F.dot(Z)).normalize();
     const X = F.clone().negate(), Y = new THREE.Vector3().crossVectors(Z, X), Q = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(X, Y, Z)), T = mouth.clone().addScaledVector(Z, -0.135).sub(v1.set(-0.092, -0.028, 0.005).applyQuaternion(Q));
     const S = P[L.RArm], l1 = J[10].distanceTo(J[11]), l2 = J[11].distanceTo(J[12]), d = T.clone().sub(S), D = Math.min(d.length(), (l1 + l2) * 0.995); d.normalize(); const pole = new THREE.Vector3(-0.55, -0.9, 0.12).applyQuaternion(G[2]); pole.addScaledVector(d, -pole.dot(d)).normalize(); const a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), e = S.clone().addScaledVector(d, a).addScaledVector(pole, Math.sqrt(Math.max(0, l1 * l1 - a * a)));
     const aim = (from, to, up) => { const x = v2.copy(from).sub(to).normalize().clone(), y = up.clone().addScaledVector(x, -up.dot(x)).normalize(), z = new THREE.Vector3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(x, y, z)); };
