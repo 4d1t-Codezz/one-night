@@ -1,0 +1,1169 @@
+{
+ "id": "houston-2026-10-31",
+ "src": {
+  "order": "https://www.jambase.com/show/kanye-west-nrg-stadium-20261031",
+  "times": "https://www.youtube.com/watch?v=fQVQOwarAww",
+  "above": "https://www.youtube.com/watch?v=ak7Y9bANya0",
+  "fabric": "https://www.theaureview.com/music/kanye-west-jakarta-2026-concert-review/",
+  "guests": "https://www.complex.com/music/a/treyalston/ye-playboi-carti-north-west-houston-concert",
+  "party": "https://events.extrachill.com/events/ye-concert-afterparty"
+ },
+ "songs": [
+  {
+   "at": 0,
+   "t": "Dark Fantasy",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.5
+    ],
+    [
+     0.6,
+     "dark",
+     "none",
+     "white",
+     0.8
+    ]
+   ],
+   "sec": 40
+  },
+  {
+   "at": 40,
+   "t": "Waves",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.8
+    ],
+    [
+     0.3,
+     "earth",
+     "cone",
+     "white",
+     0.3
+    ],
+    [
+     0.85,
+     "earth",
+     "rods",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 87
+  },
+  {
+   "at": 127,
+   "t": "Father Stretch My Hands Pt. 1",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.6
+    ],
+    [
+     0.45,
+     "earth",
+     "cone",
+     "warm",
+     0.4
+    ],
+    [
+     0.9,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 141
+  },
+  {
+   "at": 268,
+   "t": "Can't Tell Me Nothing",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "up",
+     "warm",
+     1.0
+    ],
+    [
+     0.5,
+     "earth",
+     "none",
+     "warm",
+     0.8
+    ]
+   ],
+   "sec": 185
+  },
+  {
+   "at": 453,
+   "t": "Niggas in Paris",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 164
+  },
+  {
+   "at": 617,
+   "t": "Mercy",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.6,
+     "mono",
+     "skirt",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 111
+  },
+  {
+   "at": 728,
+   "t": "Praise God",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.6,
+     "mono",
+     "cage",
+     "white",
+     0.2
+    ],
+    [
+     0.8,
+     "mono",
+     "spokes",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 79
+  },
+  {
+   "at": 807,
+   "t": "Black Skinhead",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "up",
+     "white",
+     0.6
+    ],
+    [
+     0.6,
+     "mono",
+     "none",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 194
+  },
+  {
+   "at": 1001,
+   "t": "On Sight",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "cross",
+     "white",
+     0.9
+    ],
+    [
+     0.3,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 156
+  },
+  {
+   "at": 1157,
+   "t": "All Day",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.3,
+     "dark",
+     "spokes",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 59
+  },
+  {
+   "at": 1216,
+   "t": "New Slaves",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.8,
+     "dark",
+     "cage",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 77
+  },
+  {
+   "at": 1293,
+   "t": "Blood on the Leaves",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "red",
+     0.2
+    ],
+    [
+     0.5,
+     "dark",
+     "up",
+     "red",
+     0.7
+    ],
+    [
+     0.85,
+     "dark",
+     "up",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 181
+  },
+  {
+   "at": 1474,
+   "t": "Power",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "cage",
+     "white",
+     0.3
+    ],
+    [
+     0.3,
+     "earth",
+     "rods",
+     "blue",
+     0.3
+    ],
+    [
+     0.8,
+     "earth",
+     "rods",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 212
+  },
+  {
+   "at": 1686,
+   "t": "Bound 2",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "cage",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 199
+  },
+  {
+   "at": 1885,
+   "t": "Fade",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ],
+    [
+     0.4,
+     "mono",
+     "skirt",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 111
+  },
+  {
+   "at": 1996,
+   "t": "Carnival",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.35,
+     "dark",
+     "up",
+     "red",
+     0.8
+    ],
+    [
+     0.8,
+     "dark",
+     "cone",
+     "red",
+     0.6
+    ]
+   ],
+   "sec": 323
+  },
+  {
+   "at": 2319,
+   "t": "Off the Grid",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "mono",
+     "spokes",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 106
+  },
+  {
+   "at": 2425,
+   "t": "Sky",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.6
+    ]
+   ],
+   "sec": 196
+  },
+  {
+   "at": 2621,
+   "t": "Timeless",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.3
+    ],
+    [
+     0.6,
+     "mono",
+     "none",
+     "white",
+     0.7
+    ]
+   ],
+   "sec": 134
+  },
+  {
+   "at": 2755,
+   "t": "Evil Jordan",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.3
+    ],
+    [
+     0.6,
+     "mono",
+     "rods",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 120
+  },
+  {
+   "at": 2875,
+   "t": "Fein",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.4
+    ],
+    [
+     0.5,
+     "mono",
+     "spokes",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 211
+  },
+  {
+   "at": 3086,
+   "t": "Love Lockdown",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "mono",
+     "up",
+     "warm",
+     0.4
+    ]
+   ],
+   "sec": 161
+  },
+  {
+   "at": 3247,
+   "t": "Say You Will",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.6,
+     "dark",
+     "none",
+     "blue",
+     0.4
+    ]
+   ],
+   "sec": 196
+  },
+  {
+   "at": 3443,
+   "t": "Heartless",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "moon",
+     "up",
+     "blue",
+     0.4
+    ]
+   ],
+   "sec": 320
+  },
+  {
+   "at": 3763,
+   "t": "All the Love",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "earth",
+     "none",
+     "blue",
+     0.4
+    ]
+   ],
+   "sec": 236
+  },
+  {
+   "at": 3999,
+   "t": "I Can't Wait",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ],
+    [
+     0.6,
+     "earth",
+     "skirt",
+     "white",
+     0.6
+    ]
+   ],
+   "sec": 144
+  },
+  {
+   "at": 4143,
+   "t": "Highs and Lows",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 33
+  },
+  {
+   "at": 4176,
+   "t": "King",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 97
+  },
+  {
+   "at": 4273,
+   "t": "Father",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "up",
+     "white",
+     1.0
+    ],
+    [
+     0.4,
+     "moon",
+     "none",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 116
+  },
+  {
+   "at": 4389,
+   "t": "Legacy",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.35,
+     "mono",
+     "rods",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 350
+  },
+  {
+   "at": 4739,
+   "t": "Talking",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "mono",
+     "fan",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 85
+  },
+  {
+   "at": 4824,
+   "t": "Everybody",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "dark",
+     "up",
+     "white",
+     1.0
+    ]
+   ],
+   "sec": 144
+  },
+  {
+   "at": 4968,
+   "t": "Famous",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "up",
+     "warm",
+     1.0
+    ],
+    [
+     0.7,
+     "earth",
+     "up",
+     "warm",
+     0.7
+    ]
+   ],
+   "sec": 163
+  },
+  {
+   "at": 5131,
+   "t": "Run This Town",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "warm",
+     0.4
+    ],
+    [
+     0.5,
+     "earth",
+     "skirt",
+     "blue",
+     0.3
+    ]
+   ],
+   "sec": 139
+  },
+  {
+   "at": 5270,
+   "t": "American Boy",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.2
+    ]
+   ],
+   "sec": 159
+  },
+  {
+   "at": 5429,
+   "t": "Jesus Walks",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.5,
+     "earth",
+     "rods",
+     "violet",
+     0.3
+    ]
+   ],
+   "sec": 126
+  },
+  {
+   "at": 5555,
+   "t": "All Falls Down",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "bars",
+     "white",
+     0.2
+    ],
+    [
+     0.5,
+     "dark",
+     "up",
+     "white",
+     1.0
+    ]
+   ],
+   "sec": 131
+  },
+  {
+   "at": 5686,
+   "t": "Through the Wire",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "up",
+     "blue",
+     0.9
+    ],
+    [
+     0.6,
+     "earth",
+     "up",
+     "warm",
+     0.6
+    ]
+   ],
+   "sec": 112
+  },
+  {
+   "at": 5798,
+   "t": "Gold Digger",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.6,
+     "earth",
+     "up",
+     "white",
+     0.5
+    ]
+   ],
+   "sec": 167
+  },
+  {
+   "at": 5965,
+   "t": "Touch the Sky",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "up",
+     "white",
+     1.0
+    ],
+    [
+     0.5,
+     "earth",
+     "cone",
+     "white",
+     0.7
+    ]
+   ],
+   "sec": 100
+  },
+  {
+   "at": 6065,
+   "t": "Good Life",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "warm",
+     0.2
+    ],
+    [
+     0.6,
+     "earth",
+     "cone",
+     "warm",
+     0.3
+    ]
+   ],
+   "sec": 131
+  },
+  {
+   "at": 6196,
+   "t": "Homecoming",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "white",
+     0.1
+    ],
+    [
+     0.6,
+     "earth",
+     "skirt",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 172
+  },
+  {
+   "at": 6368,
+   "t": "All of the Lights",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.4,
+     "earth",
+     "cross",
+     "violet",
+     0.5
+    ]
+   ],
+   "sec": 208
+  },
+  {
+   "at": 6576,
+   "t": "Flashing Lights",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "night",
+     "none",
+     "white",
+     0.1
+    ],
+    [
+     0.3,
+     "night",
+     "cross",
+     "violet",
+     0.5
+    ]
+   ],
+   "sec": 233
+  },
+  {
+   "at": 6809,
+   "t": "Stronger",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.2,
+     "dark",
+     "bars",
+     "warm",
+     0.3
+    ],
+    [
+     0.45,
+     "moon",
+     "cage",
+     "warm",
+     0.2
+    ],
+    [
+     0.65,
+     "moon",
+     "spokes",
+     "warm",
+     0.2
+    ],
+    [
+     0.9,
+     "moon",
+     "none",
+     "white",
+     0.2
+    ]
+   ],
+   "sec": 415
+  },
+  {
+   "at": 7224,
+   "t": "Ghost Town",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "white",
+     0.2
+    ],
+    [
+     0.1,
+     "earth",
+     "cage",
+     "warm",
+     0.4
+    ],
+    [
+     0.3,
+     "earth",
+     "cross",
+     "white",
+     0.7
+    ],
+    [
+     0.6,
+     "earth",
+     "up",
+     "warm",
+     0.9
+    ]
+   ],
+   "sec": 399
+  },
+  {
+   "at": 7623,
+   "t": "Come to Life",
+   "drum": 0,
+   "looks": [
+    [
+     0.0,
+     "earth",
+     "none",
+     "blue",
+     0.1
+    ],
+    [
+     0.3,
+     "earth",
+     "cage",
+     "blue",
+     0.2
+    ],
+    [
+     0.7,
+     "dark",
+     "fan",
+     "white",
+     0.3
+    ]
+   ],
+   "sec": 300
+  },
+  {
+   "at": 7923,
+   "t": "Moon",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "fan",
+     "white",
+     0.3
+    ],
+    [
+     0.5,
+     "dark",
+     "rods",
+     "white",
+     0.4
+    ]
+   ],
+   "sec": 143
+  },
+  {
+   "at": 8066,
+   "t": "Runaway",
+   "drum": 1,
+   "looks": [
+    [
+     0.0,
+     "dark",
+     "none",
+     "warm",
+     0.2
+    ],
+    [
+     0.2,
+     "earth",
+     "skirt",
+     "white",
+     0.3
+    ],
+    [
+     0.8,
+     "earth",
+     "skirt",
+     "white",
+     0.6
+    ],
+    [
+     0.96,
+     "dark",
+     "up",
+     "white",
+     1.0
+    ]
+   ],
+   "sec": 435
+  }
+ ],
+ "guests": {
+  "Carnival": "Playboi Carti",
+  "Off the Grid": "Playboi Carti",
+  "Sky": "Playboi Carti",
+  "Timeless": "Playboi Carti",
+  "Evil Jordan": "Playboi Carti",
+  "Fein": "Playboi Carti",
+  "Legacy": "North West",
+  "Talking": "North West"
+ },
+ "opening": {
+  "sink": 24,
+  "flash": 40,
+  "earth": 43,
+  "note": "Curtain starts sinking at 24 s, white flashes at about 40 s, Earth appears at about 43 s."
+ },
+ "seen": [
+  "A round white curtain hides the dome until the opening.",
+  "He is already on top when it sinks, in white with dark boots.",
+  "The dome is plain grey cloth with a ring of small dark dots near the top when nothing is projected.",
+  "A black floor ring with lights circles the dome, then the crowd.",
+  "A round light rig hangs above.",
+  "During Runaway he plays a drum machine on a stand."
+ ],
+ "unsure": [
+  "Two songs on the JamBase list, Cold and Main Role, have no clear time in the recording.",
+  "How he reaches the top is hidden by the curtain.",
+  "No source says he went to the official after party at NOTO."
+ ]
+}
