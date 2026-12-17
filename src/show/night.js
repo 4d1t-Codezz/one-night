@@ -42,12 +42,14 @@ export class Night {
   }
   // ---- looking around: the mouse is taken once the picture is clicked, and given back with Esc
   lock() {
-    const c = this.app.eng.r.domElement; this.onMove = e => { if (document.pointerLockElement === c) { this.w.dir.drag(clamp(e.movementX, -90, 90) * 0.55, clamp(e.movementY, -90, 90) * 0.62); this.hands = 0; } }; this.onClick = () => { if (!this.app.input.touch && !this.paused && document.pointerLockElement !== c) c.requestPointerLock?.()?.catch?.(() => {}); }; this.onLock = () => { const on = document.pointerLockElement === c; this.ui.classList.toggle('locked', on); if (on) this.tip(''); };
+    const c = this.app.eng.r.domElement; this.onMove = e => { if (document.pointerLockElement !== c) this.rest = 0; if (document.pointerLockElement === c) { this.w.dir.drag(clamp(e.movementX, -90, 90) * 0.55, clamp(e.movementY, -90, 90) * 0.62); this.hands = 0; } }; this.onClick = () => { if (!this.app.input.touch && !this.paused && document.pointerLockElement !== c) c.requestPointerLock?.()?.catch?.(() => {}); }; this.onLock = () => { const on = document.pointerLockElement === c; this.ui.classList.toggle('locked', on); if (on) this.tip(''); };
     document.addEventListener('mousemove', this.onMove); c.addEventListener('click', this.onClick); document.addEventListener('pointerlockchange', this.onLock); if (!Night.drag) { Night.drag = true; dragLook(c, (x, y) => { const n = this.app.cur; if (n instanceof Night && n.app.input.touch) { n.w.dir.drag(x * 0.8, y * 0.8); n.hands = 0; } }); }
   }
   cam(m) { const d = this.w.dir; if (m !== 'eyes' && d.mode === 'eyes') { d.yaw = this.w.face + Math.PI + 0.35; d.pitch = 0.12; d.dist = 4.6; } if (m === 'eyes') d.pitch = -0.12; d.set(m); this.app.plan.cam = m; this.camMark(); }
-  camMark() { this.camB?.forEach((b, i) => b.classList.toggle('on', CAMS[i][0] === this.app.plan.cam)); }
+  camMark() { this.rest = 0; this.camB?.forEach((b, i) => b.classList.toggle('on', CAMS[i][0] === this.app.plan.cam)); }
   // ---- what is on the screen
+  /** seen through his eyes, the buttons go away when they are not used, so nothing covers his hands */
+  quiet(on) { if (on !== this.isQuiet) { this.isQuiet = on; this.ui.classList.toggle('quiet', on); } }
   hud() {
     const a = this.app, E = this.el = {}, btn = x => { const b = h('button.act2', { 'data-act': x.id, onpointerdown: e => { e.preventDefault(); this.act(x.id); } }, h('kbd', x.cap), h('span', x.t), h('i')); x.b = b; return b; }; this.acts = ACTS.map(x => ({ ...x })); const B = this.acts.map(btn);
     E.song = h('b'); E.sub = h('span'); E.bar = h('i'); E.mtr = h('i'); E.tip = h('div.tip2.hide'); E.word = h('div.lyric2'); E.big = h('div.say2'); this.camB = CAMS.map(([m, t]) => h('button', { onclick: () => innerWidth <= 860 ? this.key('KeyC') : this.cam(m) }, t)); E.mic = h('button', { onclick: () => this.mic() }, 'Mic'); E.lyr = h('button', { onclick: () => this.lyrics() }, 'Lyrics'); E.words = h('div.words2.hide'); this.words = new Words(E.words, () => { this.gone = true; this.wordsUp(); });
@@ -70,7 +72,7 @@ export class Night {
     this.ready = true;
   }
   start() {
-    const x = this.seg = this.list[this.nx], a = this.app; this.i = this.nx; this.phase = 'song'; this.late = 0; this.seen = -1; this.held = null; this.el.song.textContent = x.name; this.el.sub.textContent = x.guest ? `with ${x.guest}` : ''; this.w.desk.darkTo = 0; this.w.desk.master = 1; this.w.desk.keyK = x.open ? 0 : 1; this.gone = false; this.words.load(this.music.lyrics ? 0 : numbers()[x.t] || 0); this.wordsUp();
+    const x = this.seg = this.list[this.nx], a = this.app; this.rest = 0; this.i = this.nx; this.phase = 'song'; this.late = 0; this.seen = -1; this.held = null; this.el.song.textContent = x.name; this.el.sub.textContent = x.guest ? `with ${x.guest}` : ''; this.w.desk.darkTo = 0; this.w.desk.master = 1; this.w.desk.keyK = x.open ? 0 : 1; this.gone = false; this.words.load(this.music.lyrics ? 0 : numbers()[x.t] || 0); this.wordsUp();
     this.curtainFor(x); this.w.style = x.style; this.mpcTo = x.t === 'Runaway' ? 1 : 0; if (this.mpcTo) { this.w.face = 0; this.w.local.set(0, DOME.h, 0); } this.st.faceNow = this.mpcTo ? 0 : null; this.palTo = x.guest === 'Playboi Carti' ? 1 : 0; if (x.guest && x.guest !== this.lastGuest) this.say(x.guest, 'comes out', 3.4); this.lastGuest = x.guest; this.music.vol = a.set.vol; this.music.setVol?.(a.set.vol);
     if (this.music.kind === 'out') this.outside(a.song(x.t)); else this.music.play(); if (x.open) { this.w.fire('smoke'); this.say('Houston', 'Halloween night, 2026', 4.5); this.tip(a.input.touch ? 'Drag to look around. The curtain is about to fall.' : 'Click the picture to look around with the mouse. The curtain is about to fall.', 16); } else if (this.i === 0) this.tip(a.input.touch ? 'Drag to look around.' : 'Click the picture to look around with the mouse. Esc gives it back.', 9);
   }
@@ -101,7 +103,7 @@ export class Night {
   }
   // ---- controls
   act(id) {
-    if (this.paused || !['song', 'end'].includes(this.phase)) return; const x = this.acts.find(q => q.id === id), w = this.w, s = this.s; if ((this.cool[id] || 0) > 0 || (this.seg?.open && this.music.t < 42 && id !== 'smoke')) return; this.cool[id] = x.wait; const near = this.change !== undefined && Math.abs(this.change) < 1.6, up = v => { this.boost = Math.min(0.6, this.boost + v * (near ? 1.8 : 1)); };
+    this.rest = 0; if (this.paused || !['song', 'end'].includes(this.phase)) return; const x = this.acts.find(q => q.id === id), w = this.w, s = this.s; if ((this.cool[id] || 0) > 0 || (this.seg?.open && this.music.t < 42 && id !== 'smoke')) return; this.cool[id] = x.wait; const near = this.change !== undefined && Math.abs(this.change) < 1.6, up = v => { this.boost = Math.min(0.6, this.boost + v * (near ? 1.8 : 1)); };
     if (id === 'sing') { this.singT = 8; w.doMove('hands'); s.cheer(0.8); up(0.28); } else if (id === 'jump') { w.doMove('jump'); up(0.10); } else if (id === 'dance') { this.mine = 0; w.doMove('dance'); up(0.14); } else if (id === 'phones') { this.ph = !this.ph; x.b.classList.toggle('on', this.ph); up(0.06); }
     else if (id === 'drop') { w.desk.hit = 1; w.fire('flames', { h: 1.2 }); w.fire('smoke'); w.fire('strobe', { sec: 1.2 }); w.dir.shake(1); s.play('sub', 0, 1); s.cheer(1); up(0.4); } else { w.fire(id); if (id === 'fireworks') s.cheer(0.8); if (id === 'flames') w.desk.hit = Math.max(w.desk.hit, 0.5); if (id === 'blackout') x.b.classList.toggle('on', !!w.desk.darkTo); else up({ fireworks: 0.22, flames: 0.16, smoke: 0.08, strobe: 0.1 }[id] || 0.08); } if (near) this.say('Right on it', '', 1);
   }
@@ -122,7 +124,7 @@ export class Night {
   }
   // ---- every frame
   update(dt) {
-    if (this.paused) dt = 0; this.t += dt; const a = this.app, w = this.w, S = this.music, P = a.input.pad, st = this.st, x = this.seg; for (const q of this.acts) { if (this.cool[q.id] > 0) this.cool[q.id] -= dt; q.b.lastChild.style.transform = `scaleX(${clamp((this.cool[q.id] || 0) / q.wait, 0, 1).toFixed(3)})`; }
+    if (this.paused) dt = 0; this.t += dt; this.rest = (this.rest || 0) + dt; this.quiet(this.rest > 7 && this.phase === 'song' && !this.sheet && this.w.dir.mode === 'eyes'); const a = this.app, w = this.w, S = this.music, P = a.input.pad, st = this.st, x = this.seg; for (const q of this.acts) { if (this.cool[q.id] > 0) this.cool[q.id] -= dt; q.b.lastChild.style.transform = `scaleX(${clamp((this.cool[q.id] || 0) / q.wait, 0, 1).toFixed(3)})`; }
     if (Math.abs(P.lx) + Math.abs(P.ly) > 0.05) { w.dir.drag(P.lx * dt * 420, P.ly * dt * 330); this.hands = 0; } this.hands += dt; const m = a.input.move(false); if (Math.hypot(m.x, m.y) > 0.1) this.hands = 0; let pulse = 0, kind = S.kind;
     if (this.phase === 'song') {
       S.tick(dt); const t = this.real ? S.t : S.t, run = kind === 'out' ? S.rolling : this.real ? S.running : S.t > 0.02; if (run) { this.late = 0; this.bpm = S.bpm || 84; if (S.fitted && Number.isFinite(S.beat)) { /* sit exactly on the song's beat, without ever running backwards in whole beats */ if (this.lockOn !== x || Math.abs(this.beat - S.beat - this.off) > 1.5) { this.lockOn = x; this.off = Math.ceil(this.beat - S.beat); } const want = S.beat + this.off, d = want - this.beat; this.beat = Math.abs(d) < 0.6 ? Math.max(this.beat, this.beat + dt * this.bpm / 60 + (d - dt * this.bpm / 60) * Math.min(1, dt * 14)) : want; pulse = S.pulse; } else { this.beat += dt * this.bpm / 60; pulse = 0.22 * (0.5 + 0.5 * Math.sin(this.beat * 1.571)); } } else { this.late += dt; if (this.late > 5 && kind !== 'out' && !this.told) { this.told = true; this.tip('Waiting for YouTube. If the video has not started, press play on it.', 20); } } if (run && this.told) { this.told = false; this.tip(''); }
