@@ -12,6 +12,9 @@ Double-click `Ye Live.bat`. It serves the finished build at http://localhost:520
 
 The microphone starts only when you click, and is never recorded or sent.
 
+## Lyrics
+Shown during the show in Genius's own lyrics box (key T). When planning, open Lyrics and paste the code from the Embed button on each song's Genius page, once per song. The game stores only the song number. The box runs from `127.0.0.1` while the game runs from `localhost`, so its script cannot reach the game. It scrolls along with the song but is not timed line by line; an `.lrc` file with your own song is.
+
 ## Work on it
 `npm install`, `npm run dev` (port 5203), `npm test`, `npm run build`, `node open.mjs` (port 5204).
 - `data/shows.json`: shows with a source each. `data/stages.json`: stage facts with sources.

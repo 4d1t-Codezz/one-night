@@ -12,5 +12,5 @@ Real singing into a mic, real speakers, a real phone, a gamepad, real Spotify pl
 ## Not built
 - 403 dates play on the Saint Pablo stage and say so. Next best stages by number of dates: Glow in the Dark (81), Touch the Sky (57), Vultures (14), Sunday Service (9).
 - The bass slider cannot change YouTube or Spotify sound; it only sets the added beat rumble there.
-- Lyrics inside the game need the player's .lrc file. Genius's official lyrics embed worked on localhost but needs a song number per title; waiting for a yes.
+- Genius lyrics box: built (src/data/genius.js, public/lyrics.html), seen working in the in-app browser with Mercy, computer and phone size. Only Mercy has a number; the player pastes the rest. Genius's terms forbid collecting with scripts and its robots file blocks bots, so do not fetch numbers from the site. Its official API with the user's own free key could fill them all in: not built, needs the user. Genius refuses the headless browser, so tools/play.py always shows the no-lyrics case. The box needs the finished build running on 5204, also when developing.
 - Songs without "beat":1 in public/songs.json need four taps on B.

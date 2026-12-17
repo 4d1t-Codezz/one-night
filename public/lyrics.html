@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lyrics from Genius</title>
+<!-- Shows Genius's own lyrics box, unchanged, in a sealed frame that cannot reach the game. The game only tells it how far the song is, so it can scroll along. -->
+<style>html{background:#fff;scrollbar-width:thin}body{margin:0;padding:0 14px 40px;overflow-wrap:anywhere;font:16px/1.45 Arial,sans-serif}p{color:#333}</style>
+<body><script>
+const id = +new URLSearchParams(location.search).get('id'), say = s => parent.postMessage({ lyrics: s }, '*');
+if (Number.isInteger(id) && id > 0) {
+  // the same code Genius's own Embed button gives; it has to be written while the page loads
+  document.write(`<div id='rg_embed_link_${id}' class='rg_embed_link' data-song-id='${id}'></div><script src='https://genius.com/songs/${id}/embed.js'><\/script>`);
+  let n = 0; const w = setInterval(() => { if (document.body.innerText.length > 200) { clearInterval(w); say('ready'); } else if (++n > 40) { clearInterval(w); say('fail'); } }, 250);
+  let held = 0, at = 0; const hold = () => { held = performance.now() + 7000; }; for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(e, hold, { passive: true });
+  addEventListener('message', e => { if (e.source !== parent || typeof e.data?.at !== 'number') return; at = Math.min(1, Math.max(0, e.data.at)); });
+  let y = 0; const roll = () => { const h = document.documentElement, m = h.scrollHeight - h.clientHeight; if (performance.now() > held) { const g = at * m; y = Math.abs(g - h.scrollTop) > 2 ? h.scrollTop + (g - h.scrollTop) * 0.04 : g; h.scrollTop = y; } requestAnimationFrame(roll); }; roll();
+}
+</script></body></html>
