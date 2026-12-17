@@ -1,31 +1,105 @@
-# One Night
+# One Night: Houston, Halloween 2026
 
-A fan-made browser game about one concert night: pick a real show, plan it, perform it, drive to the after party. Ye and his team did not make it, approve it or take part in it. No songs, lyrics or voices are part of it.
+A fan-made 3D browser game. You are on top of the globe at Reliant Stadium on 31 October 2026, looking out of Ye's own eyes, for the show, the drive and the after.
 
-## Play
-Double-click `Ye Live.bat`. It serves the finished build at http://localhost:5204 and opens it. Keep that window open while playing.
+![The front screen](docs/home.jpg)
 
-## Music
-- Official uploads in YouTube's own visible player (needs internet).
-- Your own Spotify beside the game: the game opens a search, you press play there, then lock the beat with B four times. Spotify shows the lyrics. Spotify's player is not embedded, because its rules do not allow it in games.
-- Your own audio files, with optional `.lrc` lyrics. They are read in the browser and never uploaded.
+Ye and his team did not make it, approve it or take part in it. No songs, lyrics or voices are stored in this project.
 
-The microphone starts only when you click, and is never recorded or sent.
+## The night
 
-## Lyrics
-Shown during the show in Genius's own lyrics box (key T). When planning, open Lyrics and paste the code from the Embed button on each song's Genius page, once per song. The game stores only the song number. The box runs from `127.0.0.1` while the game runs from `localhost`, so its script cannot reach the game. It scrolls along with the song but is not timed line by line; an `.lrc` file with your own song is.
+**The show.** You start inside the white curtain, on top of the dome, in the dark. It sinks, white fire goes off, and the Earth lights up under your feet. From there the night follows the real running order, all 49 songs or the best parts.
 
-## Work on it
-`npm install`, `npm run dev` (port 5203), `npm test`, `npm run build`, `node open.mjs` (port 5204).
-- `data/shows.json`: shows with a source each. `data/stages.json`: stage facts with sources.
-- `src/show`: stages, lights, crowd, effects, cameras, scoring. `src/drive`: the highway. `src/after`: backstage and the party. `src/audio`: songs, mic, sound effects.
-- `tools/play.py` plays the game in a muted hidden browser, `tools/sound.py` measures bass and clipping, `tools/fps.py` measures frame times.
+| | |
+|---|---|
+| ![The curtain sinking](docs/curtain.jpg) | ![From the upper deck](docs/rods.jpg) |
+| The curtain goes down | The same moment from the upper deck |
+| ![Crossing lasers](docs/lasers.jpg) | ![Runaway at the drum machine](docs/runaway.jpg) |
+| All of the Lights | Runaway, at the drum machine |
+
+**The drive.** Out through backstage, into the car, and up the highway from the driver's seat.
+
+**The after.** A warehouse club in EaDo, on Halloween. Run the decks, run the lights, fire the confetti, dance.
+
+| | |
+|---|---|
+| ![The drive](docs/drive.jpg) | ![The after party](docs/club.jpg) |
+
+## Play it
+
+You need [Node.js](https://nodejs.org) 20 or newer and a recent Chrome or Edge.
+
+```
+npm install
+npm run build
+node open.mjs
+```
+
+On Windows you can double-click `Ye Live.bat` after the first build. The game opens at http://localhost:5204.
+
+**Warning:** flashing lights, strobes and loud bass. "Fewer flashing lights" is in Options.
+
+## Controls
+
+| Show | |
+|---|---|
+| Mouse | Look around (click the picture first, Esc gives the mouse back) |
+| W A S D | Walk on the dome |
+| E, Space, Q, F | Get them singing, jump, dance, phones up |
+| 1 to 6 | Flames, fireworks, smoke, strobe, blackout, bass drop |
+| C | Camera: your eyes, behind you, in the crowd, upper deck, film |
+| G, B | Change the picture on the globe, change the beams |
+| L, N | Song list, next song |
+| T, M, H | Lyrics box, microphone, hide the buttons |
+
+Leave the controls alone and he moves by himself. Touch and gamepad work too.
+
+## Sound
+
+- **The real night** (default): a fan's recording of this show, in YouTube's own visible player. The lights, the curtain and the globe follow its clock.
+- **Studio songs**: the official uploads, also in YouTube's player.
+- **Your Spotify**: the game opens a search in your own Spotify and you press play there. Spotify's player is not embedded, because its rules do not allow that in games.
+- **Your own files**: read in the browser, never uploaded. Add an `.lrc` file for timed lyrics.
+
+Lyrics show in Genius's own lyrics box, once you paste in a song's Embed code. The microphone only starts when you click, and nothing is recorded or sent.
+
+## How true to the night is it?
+
+Taken from sources:
+- The running order and song times.
+- The curtain, the cloth dome, the projectors in the stands, the light ring, the hanging round screen, his white clothes and dark boots, the drum machine in Runaway. These were read by eye from two fan recordings.
+- The official after party was listed at NOTO, a converted warehouse with booths, a large video wall, ceiling smoke jets and confetti cannons.
+
+Estimated or made up:
+- Every size. They are worked out from how big he looks next to the dome.
+- The lights between the moments that were looked at, and most of his exact steps.
+- How he got onto the dome, and how he left. The curtain hides it.
+- The inside of the club, and that he went there at all. No source says he did.
+- The performer has no face and is not a likeness. Party guests are invented. North West's songs are named, but she is not shown.
+
+## How it is built
+
+Three.js and Vite, with no game engine. A few parts worth a look:
+- `src/show/houston.js`: the dome. The cloth is lit by four projectors, so he throws a real shadow in the Earth under him.
+- `src/core/rig.js`: light beams worked out per pixel through haze.
+- `src/core/people.js`: more than 41,000 moving people in the stands.
+- `src/show/script.js` and `data/houston.json`: the running order and what every light does when.
+- `src/audio/engine.js`: every sound effect, made in code.
+
+```
+npm run dev    # port 5203
+npm test
+```
+
+`tools/play.py` plays the game in a muted hidden browser and takes pictures.
 
 ## Credits
-- Show dates and stage facts: Wikipedia (CC BY-SA) and the pages linked on each show.
-- Bodies: MakeHuman base mesh (CC0).
+
+- Running order: [JamBase](https://www.jambase.com/show/kanye-west-nrg-stadium-20261031). Song times: the video description of [this recording](https://www.youtube.com/watch?v=fQVQOwarAww). View from above: [this one](https://www.youtube.com/watch?v=ak7Y9bANya0).
+- The cloth dome: [The AU Review](https://www.theaureview.com/music/kanye-west-jakarta-2026-concert-review/). Guests: [Complex](https://www.complex.com/music/a/treyalston/ye-playboi-carti-north-west-houston-concert). After party listing: [Extra Chill](https://events.extrachill.com/events/ye-concert-afterparty). The club: [CultureMap Houston](https://houston.culturemap.com/news/entertainment/noto-houston-eado-nightclub).
+- Other show facts in `data/`: Wikipedia (CC BY-SA) and the pages linked in each entry.
+- Globe: NASA Blue Marble with clouds, NASA and NOAA city lights, NASA CGI Moon Kit (public domain).
+- Bodies: [MakeHuman](https://static.makehumancommunity.org/) base mesh (CC0).
 - Movement: CMU Graphics Lab Motion Capture Database, created with funding from NSF EIA-0196217, BVH version by Bruce Hahne.
 - Song timing: AcousticBrainz and MusicBrainz (CC0).
-- Globe: "Land ocean ice 2048", NASA Goddard, Reto Stöckli and Robert Simmon (as listed on Wikimedia Commons, CC BY-SA 3.0; cropped); city lights by Craig Mayhew and Robert Simmon, NASA and NOAA; NASA CGI Moon Kit.
 - three.js, Vite, Archivo.
-- Every sound effect is made in code.

@@ -1,16 +1,17 @@
-# One Night hand-over (2026-12-16)
-Repo: this folder, branch main, local only (no remote; do not push or publish without a yes). Start with README.md.
+# One Night hand-over (2026-12-17)
+Start with README.md. Focus since 2026-12-17: one show only, Houston, Halloween 2026, in first person. The old note lanes, scoring, show picker and planner were removed (last in commit 3799676). Their data (data/shows.json, data/stages.json) and the other stages (src/show/sets.js) are still here for later.
 
-## Done and checked in a muted headless browser, finished build, 1440x860
-Whole night: title, 569 shows, planner, walk-in, show, result, backstage, drive, party, summary. Four built stages (Saint Pablo, 2026 globe, Yeezus, Watch the Throne) = 166 dates. All 5 walk-ins, all 12 effects, own file plus .lrc, pause, mic with a fake input. About 165 frames a second everywhere on this PC. 30 tests pass.
-Phone size 390x844 touch: every screen looked at. (In tools/play.py the YouTube box draws at a quarter size at 2x scale; pass `x1` for true pictures.)
-Sound (tools/sound.py): no flat-topped samples, peak 0.95 with everything at once; the bass slider moves the low end of song files by about 4.5 dB.
+## Checked in a muted headless browser, finished build, 1440x860
+Front screen, options, opening, ten songs, effects by key, all cameras, ending, backstage, drive, arrival, club. About 165 frames a second on this PC in the show, drive and club. Phone size 390x844: each screen looked at. 35 tests pass.
+The real-night recording was seen playing in step with the game in the in-app browser for the first minute only.
+
+## Traps
+- YouTube stops or will not skip around in the headless browser (error 5). Use a stand-in clock: replace app.tube before app.perform().
+- The lyrics box needs the finished build on 5204. Genius refuses the headless browser.
+- In tools/play.py add `x1` for true phone pictures.
 
 ## Not checked
-Real singing into a mic, real speakers, a real phone, a gamepad, real Spotify playback.
+A whole show from start to finish in real time, real speakers, a real mic, a real phone, a gamepad, Spotify playback.
 
-## Not built
-- 403 dates play on the Saint Pablo stage and say so. Next best stages by number of dates: Glow in the Dark (81), Touch the Sky (57), Vultures (14), Sunday Service (9).
-- The bass slider cannot change YouTube or Spotify sound; it only sets the added beat rumble there.
-- Genius lyrics box: built (src/data/genius.js, public/lyrics.html), seen working in the in-app browser with Mercy, computer and phone size. Only Mercy has a number; the player pastes the rest. Genius's terms forbid collecting with scripts and its robots file blocks bots, so do not fetch numbers from the site. Its official API with the user's own free key could fill them all in: not built, needs the user. Genius refuses the headless browser, so tools/play.py always shows the no-lyrics case. The box needs the finished build running on 5204, also when developing.
-- Songs without "beat":1 in public/songs.json need four taps on B.
+## Ideas next
+More looks per song (data in tools/build_houston.py), more of his real steps, real Houston roads.
