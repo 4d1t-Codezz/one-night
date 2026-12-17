@@ -73,3 +73,5 @@ input[type=range] { appearance: none; width: 100%; height: 28px; background: non
 @media (max-width: 760px) { .radio { right: 14px; top: 66px; width: 176px; } .radio b { font-size: 15px; } .radio span { display: none; } .hud.tube .radio { top: 262px; width: 176px; } .drive .tl { left: 14px; top: 14px; width: 46vw; } .drive .keys { display: none; } }
 .hud.drive:not(.tube) .pausebtn, .hud.walk:not(.tube) .pausebtn { right: 24px; }
 .drive.in .spd, .drive.in .keys, .drive.in .ped, .drive.in .stick { display: none !important; }
+.lookpad { inset: 0; touch-action: none; } .act kbd { font: 700 12px/1 'Archivo Variable', sans-serif; margin-left: 12px; padding: 4px 7px; border: 1.5px solid rgba(11, 10, 9, .5); border-radius: 2px; } .touch .act kbd { display: none; } .talk { cursor: pointer; } .talk small { display: block; margin-top: 8px; color: var(--dim); }
+.walk .where { font-stretch: 125%; font-weight: 820; letter-spacing: -.02em; line-height: 1; }

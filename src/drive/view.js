@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { U } from '../core/rig.js';
 import { buildRoad, OPP } from './road.js';
-import { Fleet, Pools, Glints, shape, COLOURS } from './cars.js';
+import { Fleet, Pools, Glints, shape, COLOURS, uStreet } from './cars.js';
 import { KINDS, laneX, random, LEN, CAR } from './sim.js';
 
 const lerp = (a, b, k) => a + (b - a) * k, damp = (r, dt) => 1 - Math.exp(-r * dt), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const CAMS = ['chase', 'close', 'low'];
 export class Road3D {
   constructor(eng, { soft = false } = {}) {
-    this.eng = eng; this.soft = soft; const S = this.scene = new THREE.Scene(); eng.rig.clear(); this.old = { look: { ...eng.look }, fog: eng.fog, mirror: eng.mirror }; this.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, 5200); this.road = buildRoad(eng); this.path = this.road.path; S.add(this.road.g, new THREE.HemisphereLight(0x8a5a38, 0x1a1410, 0.10));
+    this.eng = eng; this.soft = soft; uStreet.value = 1; const S = this.scene = new THREE.Scene(); eng.rig.clear(); this.old = { look: { ...eng.look }, fog: eng.fog, mirror: eng.mirror }; this.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.12, 5200); this.road = buildRoad(eng); this.path = this.road.path; S.add(this.road.g, new THREE.HemisphereLight(0x8a5a38, 0x1a1410, 0.10));
     this.fleets = KINDS.map(k => new Fleet(shape(k.id), 70)); this.me = new Fleet(shape('ours'), 1, { matte: 1 }); this.shade = new Pools(160); this.glow = new Pools(160, true); this.dots = new Glints(700); for (const f of [...this.fleets, this.me, this.shade, this.glow, this.dots]) S.add(f.mesh);
     const r = random(99); this.opp = Array.from({ length: 46 }, (_, i) => { const l = i % 4, q = r(), k = q < 0.45 ? 0 : q < 0.7 ? 1 : q < 0.86 ? 2 : q < 0.95 ? 3 : 4; return { k, l, at: r() * 1300, v: 27 + l * 3.5 + r() * 2, c: r() }; });
     const R = eng.rig; this.beam = R.add({ light: true, beam: 0.10, angle: 0.30, range: 95, len: 40, r0: 0.3, k: 1, lightK: 5.5, soft: 0.95 }); this.beam.c.setRGB(1, 0.94, 0.82); this.red = R.add({ light: true, beam: 0, point: true, range: 4.6, k: 1, lightK: 0.35 }); this.red.c.setRGB(1, 0.07, 0.03); this.hot = R.add({ light: true, beam: 0, point: true, range: 16, k: 0, lightK: 1 }); this.hot.c.setRGB(1, 0.5, 0.18);

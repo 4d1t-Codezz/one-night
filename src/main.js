@@ -43,7 +43,7 @@ export class App {
   home() { this.go(() => new Menu(this, title)); } choose() { this.menu(picker); } prepare() { this.menu(planner); }
   menu(screen) { if (this.cur instanceof Menu) this.cur.show(screen); else this.go(() => new Menu(this, screen)); }
   perform() { this.wake(); this.save(); this.go(() => new Perform(this)); }
-  async leave(result) { this.result = result; if (!this.after) return this.home(); /* TODO: set after = true once backstage, drive and party exist */ const { Backstage } = await import('./after/backstage.js'); this.go(() => new Backstage(this)); }
+  async leave(result) { this.result = result; const { Backstage } = await import('./after/backstage.js'); this.go(() => new Backstage(this)); }
   async drive() { const { Drive } = await import('./drive/drive.js'); this.go(() => new Drive(this)); }
   async party() { const { Party } = await import('./after/party.js'); this.go(() => new Party(this)); }
 }
