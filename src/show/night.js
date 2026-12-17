@@ -19,6 +19,8 @@ const ACTS = [
 ];
 const GLOBE = ['earth', 'mono', 'moon', 'night', 'dark'], BEAM = ['none', 'cone', 'rods', 'cage', 'spokes', 'skirt', 'fan', 'cross', 'up'];
 
+/** seconds from asking for a jump to landing: the bend of the knees and the time in the air (dancer.js) */
+const JUMP = 0.73;
 /** the recording of the real night, played in YouTube's own box. It runs on one clock for the whole show */
 class RealNight {
   /** live: beat times found in the recording, {song: {bpm, a: [[second, beat], …]}} */
@@ -29,6 +31,9 @@ class RealNight {
   get running() { return this.tube.playing; }
   /** the beat at a second of the recording. Between two marks it runs evenly; before the first and after the last it carries on at the song's tempo */
   beatAt(t) { const a = this.map.a, n = a.length; let i = 0; while (i < n - 2 && a[i + 1][0] <= t) i++; const p = a[i], q = a[Math.min(n - 1, i + 1)], k = this.bpm / 60; if (t < p[0] || q === p) return p[1] + (t - p[0]) * k; if (t > q[0]) return q[1] + (t - q[0]) * k; return p[1] + (t - p[0]) / (q[0] - p[0]) * (q[1] - p[1]); }
+  /** how hard the bar at this beat hits, 0 to 1, and how many beats to the next drop */
+  level(n = this.beat) { const m = this.map; if (!m?.l) return undefined; const i = clamp(Math.floor((n - m.f) / 4), 0, m.l.length - 1); return +m.l[i] / 9; }
+  toDrop() { const x = this.map?.x; if (!x) return Infinity; for (const n of x) if (n > this.beat) return n - this.beat; return Infinity; }
   tick(dt) { if (this.running) this.fresh += dt; const t = this.tube.time() - this.seg.at; if (Math.abs(t - this.t) < 30 || this.fresh > 0.5) this.t = t; else this.t = this.seg.a; if (this.map) { this.beat = this.beatAt(this.seg.at + this.t); this.pulse = Math.exp(-(this.beat - Math.floor(this.beat)) * 5); } if (this.t >= this.seg.b - 0.05 && this.fresh > 1) this.done = true; }
   t = 0; get end() { return this.seg.b; } setVol(v) { this.tube.vol(v); } stop() { this.tube.stop(); }
 }
@@ -95,6 +100,11 @@ export class Night {
     const C = this.st.curtain, x = this.seg; if (x?.open && this.phase === 'song') { const t = this.music.t; C.h = CURTAIN.h; C.y = -CURTAIN.h * 1.02 * ss(t, 24, 41.5); C.glow = 0.25 * (1 - ss(t, 39, 42)); if (t > 41) this.where = 'floor'; return; }
     const m = this.cu; if (!m) return; m.t += dt; if (m.to === 'hang') { const k = ss(m.t / 15); const y0 = m.from === 'roof' ? 41 : -CURTAIN.h; C.h = m.from === 'roof' ? CURTAIN.hungH * ss(m.t / 6) : CURTAIN.h + (CURTAIN.hungH - CURTAIN.h) * k; C.y = y0 + (CURTAIN.hang - y0) * k; C.feed = ss(m.t, 13, 17); C.glow = 0.12 * (1 - ss(m.t, 13, 17)); } else if (m.to === 'roof') { const k = ss(m.t / 10); C.feed = 1 - ss(m.t / 2); C.y = CURTAIN.hang + (41 - CURTAIN.hang) * k; C.h = CURTAIN.hungH * (1 - k) + 0.01; } else { C.y = -20; C.h = 1; } if (m.t > 18) this.cu = null;
   }
+  /** a drop in the song: low the bar before, then he jumps so that he lands right on it */
+  drop(S) {
+    const k = S.toDrop(), per = 60 / this.bpm, D = this.w.dancer; if (this.seg.style === 'desk' || this.w.frozen || k === Infinity) return; const id = this.seg.t + Math.round(S.beat + k); if (this.dropped === id) return;
+    if (k * per < JUMP && k * per > JUMP - 0.12) { this.dropped = id; if (this.energy > 0.5) D.jump(); const from = Math.round(this.beat + k); D.say(['bounce', 'pump', 'hype', 8]); D.phrase.from = from; D.phrase.till = from + 8; this.w.desk.hit = 1; } else if (k < 4 && this.lowFor !== id) { this.lowFor = id; D.say(['low', 'chop', 'mouth', 4]); D.phrase.from = Math.round(this.beat + k) - 4; D.phrase.till = D.phrase.from + 4; }
+  }
   // ---- others on the dome
   friend() { const g = this.pal = new Guest('mCoat', { skin: 0x3a2318, top: 0x5c0a08, legs: 0x0a0a0c, hair: 0x120d0b, shoe: 0x0a0a0a, sole: 0x111111 }); g.group.visible = false; this.w.scene.add(g.group); this.palK = 0; this.palTo = 0; }
   drumDesk() { // the drum machine on its stand, as at the end of the real show
@@ -119,7 +129,7 @@ export class Night {
     const w = this.w, b = this.beat, s = STYLE[this.seg?.style] || STYLE.stand, R = Math.random; if (this.hands < 7 || this.phase !== 'song' || this.seg.open && this.music.t < 46) { w.guide = null; this.walk = null; return null; }
     if (this.mpcTo) { if (!(b < this.gz)) { this.gz = b + 6 + R() * 6; w.guide = { yaw: R() < 0.55 ? 0 : (R() - 0.5) * 1.1, pitch: R() < 0.45 ? -0.42 : -0.10 }; } return null; }
     const P = this.plan ||= { a: w.face, stay: b + 8 }; if (!this.walk && b > P.stay) { let a = P.a; for (let i = 0; i < 6; i++) { a = R() * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a - P.a), Math.cos(a - P.a))) > 1.1) break; } P.a = a; const r = s.r * (0.75 + 0.5 * R()); this.walk = { x: Math.sin(a) * r, z: Math.cos(a) * r }; }
-    if (this.walk) { const dx = this.walk.x - l.x, dz = this.walk.z - l.z, d = Math.hypot(dx, dz); if (d < 0.22) { this.walk = null; P.stay = b + s.stay * (0.7 + 0.6 * R()); this.gz = 0; } else { const k = Math.min(1, d / 0.7) * s.k, near = d < 1; w.guide = { yaw: near ? P.a : Math.atan2(dx, dz), pitch: -0.13 }; return { x: dx / d, y: dz / d, k: Math.max(0.3, k) }; } }
+    if (this.walk) { const dx = this.walk.x - l.x, dz = this.walk.z - l.z, d = Math.hypot(dx, dz); if (d < 0.22) { this.walk = null; P.stay = b + s.stay * (0.7 + 0.6 * R()); this.gz = 0; } else { const k = Math.min(1, d / 0.7) * s.k, near = d < 1; w.guide = { yaw: near ? P.a : Math.atan2(dx, dz), pitch: -0.13 }; return { x: dx / d, y: dz / d, k: Math.min(Math.max(0.3, k), 0.78 * this.bpm / 60 / 1.45) /* one natural step a beat */ }; } }
     if (!(b < this.gz)) { this.gz = b + 3 + Math.floor(R() * 5); const q = R(); w.guide = { yaw: P.a + (R() - 0.5) * 1.15, pitch: q < 0.45 ? -0.13 : q < 0.72 ? -0.30 : q < 0.92 || !this.seg.drum ? 0.04 : 0.42 }; } return null;
   }
   // ---- every frame
@@ -127,7 +137,7 @@ export class Night {
     if (this.paused) dt = 0; this.t += dt; this.rest = (this.rest || 0) + dt; this.quiet(this.rest > 7 && this.phase === 'song' && !this.sheet && this.w.dir.mode === 'eyes'); const a = this.app, w = this.w, S = this.music, P = a.input.pad, st = this.st, x = this.seg; for (const q of this.acts) { if (this.cool[q.id] > 0) this.cool[q.id] -= dt; q.b.lastChild.style.transform = `scaleX(${clamp((this.cool[q.id] || 0) / q.wait, 0, 1).toFixed(3)})`; }
     if (Math.abs(P.lx) + Math.abs(P.ly) > 0.05) { w.dir.drag(P.lx * dt * 420, P.ly * dt * 330); this.hands = 0; } this.hands += dt; const m = a.input.move(false); if (Math.hypot(m.x, m.y) > 0.1) this.hands = 0; let pulse = 0, kind = S.kind;
     if (this.phase === 'song') {
-      S.tick(dt); const t = this.real ? S.t : S.t, run = kind === 'out' ? S.rolling : this.real ? S.running : S.t > 0.02; if (run) { this.late = 0; this.bpm = S.bpm || 84; if (S.fitted && Number.isFinite(S.beat)) { /* sit exactly on the song's beat, without ever running backwards in whole beats */ if (this.lockOn !== x || Math.abs(this.beat - S.beat - this.off) > 1.5) { this.lockOn = x; this.off = Math.ceil(this.beat - S.beat); } const want = S.beat + this.off, d = want - this.beat; this.beat = Math.abs(d) < 0.6 ? Math.max(this.beat, this.beat + dt * this.bpm / 60 + (d - dt * this.bpm / 60) * Math.min(1, dt * 14)) : want; pulse = S.pulse; } else { this.beat += dt * this.bpm / 60; pulse = 0.22 * (0.5 + 0.5 * Math.sin(this.beat * 1.571)); } } else { this.late += dt; if (this.late > 5 && kind !== 'out' && !this.told) { this.told = true; this.tip('Waiting for YouTube. If the video has not started, press play on it.', 20); } } if (run && this.told) { this.told = false; this.tip(''); }
+      S.tick(dt); const t = this.real ? S.t : S.t, run = kind === 'out' ? S.rolling : this.real ? S.running : S.t > 0.02; if (run) { this.late = 0; this.bpm = S.bpm || 84; if (S.fitted && Number.isFinite(S.beat)) { /* sit exactly on the song's beat, without ever running backwards in whole beats */ if (this.lockOn !== x || Math.abs(this.beat - S.beat - this.off) > 1.5) { this.lockOn = x; this.off = Math.ceil((this.beat - S.beat) / 4) * 4; } /* bars stay bars */ const want = S.beat + this.off, d = want - this.beat; this.beat = Math.abs(d) < 0.6 ? Math.max(this.beat, this.beat + dt * this.bpm / 60 + (d - dt * this.bpm / 60) * Math.min(1, dt * 14)) : want; pulse = S.pulse; } else { this.beat += dt * this.bpm / 60; pulse = 0.22 * (0.5 + 0.5 * Math.sin(this.beat * 1.571)); } } else { this.late += dt; if (this.late > 5 && kind !== 'out' && !this.told) { this.told = true; this.tip('Waiting for YouTube. If the video has not started, press play on it.', 20); } } if (run && this.told) { this.told = false; this.tip(''); }
       const sh = this.real ? t / x.sec : t / Math.max(1, S.end || x.b - x.a), L = lookAt(x, sh); this.change = L.next === null ? undefined : (L.next - sh) * (this.real ? x.sec : S.end); if (L.i !== this.seen) { this.seen = L.i; this.held = null; this.beam = L.b; st.setLook(L.gl, L.b, L.c, L.smoke); if (L.smoke > 0.55) w.fire('smoke'); if (L.i && L.b !== 'none') w.desk.hit = Math.max(w.desk.hit, 0.55); st.fast = x.t === 'Stronger'; }
       if (x.open) this.opening(t); else if (w.frozen) { w.frozen = false; w.desk.keyK = 1; } this.el.bar.style.width = `${clamp((t - (this.real ? x.a : 0)) / Math.max(1, x.b - x.a), 0, 1) * 100}%`; this.words.at(t / (a.song(x.t)?.len || 200), this.t); const ly = S.lyrics; if (ly) { const k = lineAt(ly, t), ln = ly[k]; if (k !== this.lk) { this.lk = k; this.el.word.replaceChildren(ln?.text || ''); } } if (S.done) this.over();
     } else if (this.phase === 'end') { this.beat += dt * 1.4; const e = this.t - this.t0; if (!this.f1 && e > 2) { this.f1 = 1; w.fire('fireworks'); } if (!this.f2 && e > 4) { this.f2 = 1; w.fire('fireworks'); this.s.cheer(1); } if (e > 8) this.finish(); } else { this.beat += dt * 1.4; }
@@ -138,7 +148,8 @@ export class Night {
     // the drum machine, and the guest
     this.mpc += (this.mpcTo - this.mpc) * Math.min(1, dt * 2); this.desk.visible = this.mpc > 0.5; if (this.desk.visible) { this.desk.position.set(0, DOME.h - 0.02, 0.62); this.pads.forEach((p, i) => p.material.color.setScalar((Math.floor(this.beat * 2) * 7) % 16 === i ? 1.6 : 0.10)); if (w.worldPos && this.hands > 2 && this.seg.t === 'Runaway') { w.local.x *= 1 - Math.min(1, dt * 2); w.local.z += (0 - w.local.z) * Math.min(1, dt * 2); } }
     this.palK += ((this.palTo && x?.t !== 'Carnival' || (this.palTo && S.t > 20) ? 1 : 0) - this.palK) * Math.min(1, dt * 1.5); const g = this.pal; g.group.visible = this.palK > 0.4; if (g.group.visible) { const an = this.t * 0.22, r = 2.6, gx = Math.sin(an) * r, gz = Math.cos(an) * r, dw = Math.hypot(gx - w.local.x, gz - w.local.z), k = dw < 1.1 ? 1.1 / Math.max(0.2, dw) : 1; const px = w.local.x + (gx - w.local.x) * k, pz = w.local.z + (gz - w.local.z) * k; g.group.position.set(px, st.height(px, pz), pz); g.group.rotation.y = an + 1.2; g.play(this.energy > 0.6 ? 'hype' : 'dance4', { fade: 0.5, beats: this.energy > 0.6 ? 1 : 0 }); g.update(dt, this.beat); }
-    w.update(dt, { beat: this.beat, bpm: this.bpm, pulse, energy: this.energy, voice: v, move: w.frozen ? { x: 0, y: 0 } : m });
+    const lv = this.phase === 'song' && S.fitted ? S.level?.(S.beat + 0.5) : undefined; if (this.phase === 'song' && S.fitted && S.toDrop) this.drop(S);
+    w.update(dt, { beat: this.beat, bpm: this.bpm, lv, pulse, energy: this.energy, voice: v, move: w.frozen ? { x: 0, y: 0 } : m });
     if (st.smoke > 0.05) { this.sm = (this.sm || 0) - dt; if (this.sm < 0) { this.sm = 1.1; w.fx.fog(0, 0.5, 0, Math.round(10 * st.smoke), 25, 0.16 * st.smoke, 6); if (st.smoke > 0.5) w.fx.fog(0, 9, 0, Math.round(5 * st.smoke), 13, 0.12 * st.smoke, 5); } }
   }
   /** the first 43 seconds, as it went in Houston: black inside the curtain, it sinks, white fire, then the Earth */
