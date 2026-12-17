@@ -6,8 +6,8 @@ const arr = (n, f = () => new THREE.Vector4()) => Array.from({ length: n }, f);
 
 function noise3(n = 32) { // soft tiling noise for drifting haze
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, oct = k => { const g = new Float32Array(k * k * k).map(rnd); return (x, y, z) => { x *= k; y *= k; z *= k; const i = x | 0, j = y | 0, l = z | 0, f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - l), a = (p, q, r) => g[(p % k) + (q % k) * k + (r % k) * k * k], m = (p, q, t) => p + (q - p) * t; return m(m(m(a(i, j, l), a(i + 1, j, l), u), m(a(i, j + 1, l), a(i + 1, j + 1, l), u), v), m(m(a(i, j, l + 1), a(i + 1, j, l + 1), u), m(a(i, j + 1, l + 1), a(i + 1, j + 1, l + 1), u), v), w); }; };
-  const A = oct(4), B = oct(8), C = oct(16), d = new Uint8Array(n * n * n); for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[i++] = 255 * (A(x / n, y / n, z / n) * 0.5 + B(x / n, y / n, z / n) * 0.32 + C(x / n, y / n, z / n) * 0.18);
-  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+  const A = oct(4), B = oct(8), C = oct(16), d = new Uint16Array(n * n * n); for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[i++] = THREE.DataUtils.toHalfFloat(A(x / n, y / n, z / n) * 0.5 + B(x / n, y / n, z / n) * 0.32 + C(x / n, y / n, z / n) * 0.18);
+  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 export const U = {
   uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uLp: { value: arr(NL) }, uLd: { value: arr(NL) }, uLc: { value: arr(NL) }, uLn: { value: 0 }, uNoise: { value: noise3() },
