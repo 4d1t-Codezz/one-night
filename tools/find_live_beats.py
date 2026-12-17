@@ -40,6 +40,7 @@ for s in H:
     for a in np.arange(0, t1 - t0 - W, 4):
         w = e[int(a * FS):int((a + W) * FS)]; loc = (prev - a) % per; best = max((comb(w, per, (loc + d) % per).mean() / (w.mean() + 1e-9) - abs(d) / per * .9, d) for d in np.arange(-.12, .121, .01)); prev = prev + best[1] * .5; n = round((a + W / 2 - prev) / per); anchors.append((round(t0 + prev + n * per, 3), n))
     # second best tempo family, as a check on how sure this is
-    rival = max(score(e, 60 / b)[0] for b in (bpm * 1.07, bpm * .93, bpm * 1.13, bpm * .88)); sure = round(float(sc / rival), 2); out[s['t']] = dict(bpm=round(float(bpm), 2), sure=sure, a=anchors); print(f"{s['t']:28} known {base or '-':>6}  found {bpm:6.2f}  strength {sc:4.2f}  sure {sure:4.2f}  heard {t0 - s['at']:.0f} to {t1 - s['at']:.0f}")
+    rival = max(score(e, 60 / b)[0] for b in (bpm * 1.07, bpm * .93, bpm * 1.13, bpm * .88)); sure = round(float(sc / rival), 2); out[s['t']] = dict(bpm=round(float(bpm), 2), sure=sure, a=anchors, odd=bool(base and abs(bpm / base - 1) > .05)); print(f"{s['t']:28} known {base or '-':>6}  found {bpm:6.2f}  strength {sc:4.2f}  sure {sure:4.2f}  heard {t0 - s['at']:.0f} to {t1 - s['at']:.0f}")
 # one clock for each song: [time, beat] pairs; times are seconds into the recording
-J = {k: dict(bpm=v['bpm'], a=[[round(t - LAT, 2), n] for t, n in v['a'][::2]]) for k, v in out.items() if v['sure'] >= 1.12}; json.dump(J, open('public/live.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(J), 'kept of', len(out))
+J = {k: dict(bpm=v['bpm'], a=[[round(t - LAT, 2), n] for t, n in v['a'][::2]]) for k, v in out.items() if v['sure'] >= 1.12 and not v['odd']}  # a tempo far from the known one is more likely a miscount than a new arrangement
+json.dump(J, open('public/live.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(J), 'kept of', len(out))
