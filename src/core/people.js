@@ -1,6 +1,7 @@
 // Bodies and movement: one detailed performer (or party guest) at a time, and crowds of thousands drawn in a few calls.
 import * as THREE from 'three';
 import { U, LIGHT, lit } from './rig.js';
+import { loadHands, handData, Hand } from './hands.js';
 
 export let PD = null; // people data, filled by loadPeople
 const NB = 21, B = {};
@@ -8,7 +9,7 @@ export const SKIN = [0x3a2318, 0x5a3a28, 0x7a5038, 0x9c6b4c, 0xbd8a66, 0xd8ab86,
 const TY = { f4: Float32Array, i1: Int8Array, u1: Uint8Array, u2: Uint16Array, u4: Uint32Array, i2: Int16Array };
 
 export async function loadPeople(base = './') {
-  if (PD) return PD; const [m, b] = await Promise.all([fetch(base + 'people.json').then(r => r.json()), fetch(base + 'people.bin').then(r => r.arrayBuffer())]);
+  if (PD) return PD; await loadHands(base); const [m, b] = await Promise.all([fetch(base + 'people.json').then(r => r.json()), fetch(base + 'people.bin').then(r => r.arrayBuffer())]);
   const get = ([o, n, t]) => new TY[t](b, o, n), geo = m => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(get(m.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(get(m.n), 3, true)); g.setIndex(new THREE.BufferAttribute(get(m.i), 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(get(m.j), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get(m.w), 4, true)); g.setAttribute('ao', new THREE.BufferAttribute(get(m.a), 1, true)); if (m.part) g.setAttribute('part', new THREE.BufferAttribute(get(m.part), 1)); return g; };
   m.bones.forEach((n, i) => { B[n] = i; }); const clips = {}; for (const [n, c] of Object.entries(m.clips)) { const q = get(c.q), f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] / 32767; clips[n] = { n: c.n, q: f, r: get(c.r), speed: c.speed }; }
   const ye = {}; for (const [n, p] of Object.entries(m.bodies.ye.parts)) ye[n] = geo(p); const crowd = {}; for (const [n, c] of Object.entries(m.crowd)) crowd[n] = { J: c.joints, lod: c.lod.map(geo) };
@@ -35,8 +36,9 @@ export class Actor {
     const G = this.G, P = this.P, J = this.J; if (this.lean) loc[1].premultiply(q0.setFromAxisAngle(v0.set(1, 0, 0), this.lean)); if (this.headYaw || this.headPitch) { loc[4].premultiply(q0.setFromEuler(new THREE.Euler(this.headPitch, this.headYaw * 0.6, 0))); loc[3].premultiply(q0.setFromAxisAngle(v0.set(0, 1, 0), this.headYaw * 0.4)); }
     for (let b = 0; b < NB; b++) { const p = PD.parent[b]; if (p < 0) { G[b].copy(loc[b]); P[b].copy(J[b]); P[b].x += rx; P[b].y += ry + this.bob; P[b].z += rz; } else { G[b].copy(G[p]).multiply(loc[b]); P[b].copy(J[b]).sub(J[p]).applyQuaternion(G[p]).add(P[p]); } }
     this.mic += (this.micTo - this.mic) * Math.min(1, dt * 7); if (this.mic > 0.01) this.holdMic(this.mic);
-    for (let b = 0; b < NB; b++) { this.bones[b].position.copy(P[b]); this.bones[b].quaternion.copy(G[b]); }
+    this.writeBones();
   }
+  writeBones() { const { G, P } = this; for (let b = 0; b < NB; b++) { this.bones[b].position.copy(P[b]); this.bones[b].quaternion.copy(G[b]); } }
   holdMic(w) { // two-bone reach: wrist goes where the microphone needs it, elbow stays low
     const { G, P, J } = this, h = G[4], mouth = v0.set(...(this.micAt || [0, -0.03, 0.125])).applyQuaternion(h).add(P[4]), Z = new THREE.Vector3(0.10, 0.66, -0.74).applyQuaternion(h).normalize(), F = new THREE.Vector3(0.86, 0.42, 0.28).applyQuaternion(h); F.addScaledVector(Z, -F.dot(Z)).normalize();
     const X = F.clone().negate(), Y = new THREE.Vector3().crossVectors(Z, X), Q = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(X, Y, Z)), T = mouth.clone().addScaledVector(Z, -0.135).sub(v1.set(-0.092, -0.028, 0.005).applyQuaternion(Q));
@@ -58,12 +60,15 @@ export function stuff(o) {
 }
 export class Body extends Actor {
   /** parts: {partName: materialOptions} from the performer wardrobe */
-  constructor(parts) { super(PD.J); this.meshes = {}; this.wear(parts); }
+  constructor(parts) { super(PD.J); this.loc = Array.from({ length: NB }, () => new THREE.Quaternion()); this.meshes = {}; this.wear(parts); }
+  update(dt, beat) { super.update(dt, beat); this.hands(dt); }
+  /** the detailed hands follow the wrist bones */
+  hands(dt) { if (!this.handR) return; const D = handData(), q = D.rest; for (const [h, b, s] of [[this.handR, 12, 1], [this.handL, 8, -1]]) { h.group.position.copy(this.P[b]); h.group.quaternion.copy(this.G[b]).multiply(q0.set(q.x, s * q.y, s * q.z, q.w)); h.update(dt); } }
   wear(parts) {
     for (const m of Object.values(this.meshes)) { this.group.remove(m); m.material.dispose(); } this.meshes = {};
-    for (const [n, o] of Object.entries(parts)) { const g = PD.ye[n]; if (!g) continue; const s = new THREE.SkinnedMesh(g, stuff(o)); s.frustumCulled = false; s.bind(this.skel, new THREE.Matrix4()); this.group.add(s); this.meshes[n] = s; } if (!this.micM) this.makeMic(); return this;
+    const ho = parts.hands; if (!this.handR) { this.handR = new Hand('R'); this.handL = new Hand('L'); this.handR.pose('grip'); this.group.add(this.handR.group, this.handL.group); } for (const x of [this.handR, this.handL]) { x.group.visible = !!ho; if (ho) { x.mesh.material.color.set(ho.c); } } for (const [n, o] of Object.entries(parts)) { const g = PD.ye[n]; if (!g || n === 'hands') continue; const s = new THREE.SkinnedMesh(g, stuff(o)); s.frustumCulled = false; s.bind(this.skel, new THREE.Matrix4()); this.group.add(s); this.meshes[n] = s; } if (!this.micM) this.makeMic(); return this;
   }
-  makeMic() { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.011, 0.17, 20), lit(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.42, metalness: 0.5 }))), b = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 18), lit(new THREE.MeshStandardMaterial({ color: 0x8a8a8c, roughness: 0.32, metalness: 1 }), { key: 'grille', fHead: 'float gx(vec3 p){return step(.35,fract(p.x*260.+p.y*260.))*step(.35,fract(p.y*260.-p.x*260.));}', color: 'diffuseColor.rgb*=.35+.65*gx(vOp);' })), c = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.003, 8, 28), a.material); a.rotation.x = Math.PI / 2; a.position.z = 0.01; b.position.z = 0.118; b.scale.set(1, 1, 1.12); c.position.z = 0.108; g.add(a, b, c); g.position.set(-0.092, -0.03, 0.005); this.bones[12].add(g); this.micM = g; }
+  makeMic() { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.011, 0.17, 20), lit(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.42, metalness: 0.5 }))), b = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 18), lit(new THREE.MeshStandardMaterial({ color: 0x8a8a8c, roughness: 0.32, metalness: 1 }), { key: 'grille', fHead: 'float gx(vec3 p){return step(.35,fract(p.x*260.+p.y*260.))*step(.35,fract(p.y*260.-p.x*260.));}', color: 'diffuseColor.rgb*=.35+.65*gx(vOp);' })), c = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.003, 8, 28), a.material); a.rotation.x = Math.PI / 2; a.position.z = 0.01; b.position.z = 0.118; b.scale.set(1, 1, 1.12); c.position.z = 0.108; g.add(a, b, c); const M = handData().mic, d = new THREE.Vector3(...M.d); g.position.set(...M.p); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); this.handR.group.add(g); this.micM = g; }
 }
 /** a guest built from the crowd bodies, full detail */
 export class Guest extends Actor {

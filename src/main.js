@@ -18,7 +18,7 @@ import { Night } from './show/night.js';
 const KEY = 'onenight.save', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 export class App {
   constructor() {
-    const s = load(); this.set = { soft: matchMedia('(prefers-reduced-motion: reduce)').matches, vol: 0.9, bass: 0.65, rumble: true, ...s.set }; this.eng = new Engine($('#gl')); this.pace = new Pacer(this.eng); this.input = new Input(); this.ui = $('#ui'); this.files = new Map(); this.words = new Map(); this.cur = null; this.clock = 0; this.last = performance.now(); this.speed = 1;
+    const s = load(); this.set = { soft: matchMedia('(prefers-reduced-motion: reduce)').matches, vol: 0.9, bass: 0.65, rumble: true, steady: matchMedia('(prefers-reduced-motion: reduce)').matches, ...s.set }; this.eng = new Engine($('#gl')); this.pace = new Pacer(this.eng); this.input = new Input(); this.ui = $('#ui'); this.files = new Map(); this.words = new Map(); this.cur = null; this.clock = 0; this.last = performance.now(); this.speed = 1;
     this.plan = { from: 'night', length: 'short', outfit: 'houston', mood: 'cold', cam: 'eyes', ...(s.v === 2 ? s.plan : {}) }; if (!OUTFITS[this.plan.outfit]) this.plan.outfit = 'houston'; this.plan.songs = ['Runaway', 'Ghost Town', 'Stronger', 'Father Stretch My Hands Pt. 1', 'Carnival']; this.plan.start = 0;
     $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.append(h('div.box', h('div', h('h2', 'The graphics card let go'), h('p', 'This can happen when the computer is busy.'), h('button.go', { onclick: () => location.reload() }, 'Reload')))); });
   }
