@@ -60,7 +60,7 @@ export const PHRASES = {
 export const ROUTINES = [['bounce', 'pump', 'up', 8], ['low', 'roll', 'hype', 8], ['rock', 'wave', 'up', 8], ['hop', 'pump', 'up', 8]];
 
 /** a spring that chases a place, with a little overshoot, so hands have weight */
-class Chase { constructor(f = 4.2, z = 0.62) { this.x = null; this.v = V(); this.f = f; this.z = z; } to(t, dt, f = this.f) { if (!this.x) { this.x = t.clone(); return this.x; } const w = f * TAU, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { const a = t.clone().sub(this.x).multiplyScalar(w * w).addScaledVector(this.v, -2 * this.z * w); this.v.addScaledVector(a, h); this.x.addScaledVector(this.v, h); } return this.x; } }
+class Chase { constructor(f = 4.2, z = 0.62) { this.x = null; this.v = V(); this.f = f; this.z = z; } to(t, dt, f = this.f) { if (!this.x) { this.x = t.clone(); return this.x; } const w = f * TAU, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { const a = t.clone().sub(this.x).multiplyScalar(w * w).addScaledVector(this.v, -2 * this.z * w); this.v.addScaledVector(a, h).clampLength(0, this.max || 6.5); this.x.addScaledVector(this.v, h); } return this.x; } }
 class Num { constructor(f = 3, z = 0.75) { this.x = null; this.v = 0; this.f = f; this.z = z; } to(t, dt, f = this.f) { if (this.x === null) return this.x = t; const w = f * TAU, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { this.v += ((t - this.x) * w * w - 2 * this.z * w * this.v) * h; this.x += this.v * h; } return this.x; } }
 const m4 = new THREE.Matrix4(), q0 = Q(), q1 = Q(), q2 = Q(), UP = V(0, 1, 0);
 /** turn from fingers direction and back-of-hand direction */
@@ -71,7 +71,7 @@ export class Dancer {
   /** man: the Body. height(x, z): the ground */
   constructor(man, height) {
     this.M = man; this.height = height; const H = handData(); this.restR = H.rest.clone(); const q = H.rest; this.restL = new THREE.Quaternion(q.x, -q.y, -q.z, q.w); this.micP = V(...H.mic.p); this.micD = V(...H.mic.d);
-    this.hl = new Chase(4.4, 0.60); this.hr = new Chase(4.8, 0.66); this.ql = null; this.qr = null; this.n = {}; for (const k of ['dip', 'side', 'lean', 'twist', 'nod', 'wide']) this.n[k] = new Num(k === 'dip' ? 7 : 3.2, 0.8); this.feet = [null, null]; this.phrase = null; this.pi = 0; this.style = 'stand'; this.yaw = 0; this.air = 0; this.air0 = 0; this.land = new Num(3.4, 0.42); this.land.x = 0; this.head = V(0, 1.66, 0.1); this.look = { nod: 0, roll: 0, yaw: 0 }; this.lastB = 0;
+    this.hl = new Chase(4.4, 0.60); this.hr = new Chase(4.8, 0.66); this.ql = null; this.qr = null; this.n = {}; for (const k of ['dip', 'side', 'lean', 'twist', 'nod', 'wide']) this.n[k] = new Num(k === 'dip' ? 6 : k === 'lean' ? 1.9 : 2.8, 0.85); this.feet = [null, null]; this.phrase = null; this.pi = 0; this.style = 'stand'; this.yaw = 0; this.air = 0; this.air0 = 0; this.land = new Num(3.4, 0.42); this.land.x = 0; this.head = V(0, 1.66, 0.1); this.look = { nod: 0, roll: 0, yaw: 0 }; this.lastB = 0;
   }
   /** the next thing he does. now: skip to it at once */
   say(p, beats) { this.phrase = { b: p[0], l: p[1], r: p[2], from: this.beat || 0, till: (this.beat || 0) + (beats || p[3]), mine: true }; }
