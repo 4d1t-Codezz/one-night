@@ -10,19 +10,21 @@ function echo(ctx, [sec, pre, bright]) {
 }
 const curve = f => { const n = 4097, a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = f(i / (n - 1) * 2 - 1); return a; };
 
+// more bass also means a little less of the rest: that leaves room for it under the ceiling
+export const SUB = v => 0.6 + v * 1.5, HIGH = v => 0.92 - v * 0.42;
 export class Sound {
   constructor(ctx) {
     const c = this.c = ctx, G = (v, to) => { const g = c.createGain(); g.gain.value = v; to && g.connect(to); return g; }, F = (type, f, q, to) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; to && b.connect(to); return b; }, C = (th, ra, at, re, kn, to) => { const d = c.createDynamicsCompressor(); d.threshold.value = th; d.ratio.value = ra; d.attack.value = at; d.release.value = re; d.knee.value = kn; to && d.connect(to); return d; }; this.G = G; this.F = F;
     // end of the chain: limiter, then a soft ceiling that cannot be passed
     const clip = c.createWaveShaper(); clip.curve = curve(x => { const a = Math.abs(x), k = 0.78; return Math.sign(x) * (a < k ? a : k + (0.96 - k) * Math.tanh((a - k) / (0.96 - k))); }); clip.oversample = '2x'; this.out = G(1, c.destination); clip.connect(this.out); this.lim = C(-5, 20, 0.002, 0.09, 2, clip); this.sum = G(0.86, this.lim);
     // song files: below 90 Hz gets its own path
-    const glue = C(-13, 2.6, 0.018, 0.16, 8, null); this.music = G(1, glue); this.in = G(1); const X = 90; const l1 = F('lowpass', X, 0.7071), l2 = F('lowpass', X, 0.7071), h1 = F('highpass', X, 0.7071), h2 = F('highpass', X, 0.7071); this.in.connect(l1); l1.connect(l2); this.in.connect(h1); h1.connect(h2); h2.connect(this.music);
-    this.sub = G(1.5); l2.connect(this.sub); const warm = c.createWaveShaper(); warm.curve = curve(x => Math.tanh(x * 1.5) / 1.28); warm.oversample = '2x'; const sc = C(-11, 4, 0.012, 0.14, 6, null); this.sub.connect(warm); warm.connect(sc); sc.connect(this.music); this.musicOut = G(0.9, this.sum); glue.connect(this.musicOut);
+    const glue = C(-13, 2.6, 0.018, 0.16, 8, null); this.music = G(1, glue); this.in = G(1); const X = 90; const l1 = F('lowpass', X, 0.7071), l2 = F('lowpass', X, 0.7071), h1 = F('highpass', X, 0.7071), h2 = F('highpass', X, 0.7071); this.in.connect(l1); l1.connect(l2); this.in.connect(h1); h1.connect(h2); this.high = G(0.75, this.music); h2.connect(this.high);
+    this.sub = G(1.5); l2.connect(this.sub); const warm = c.createWaveShaper(); warm.curve = curve(x => Math.tanh(x * 0.95) / 0.86); warm.oversample = '2x'; const sc = C(-7, 4, 0.012, 0.14, 6, null); this.sub.connect(warm); warm.connect(sc); /* the low end skips the shared compressor, so loud vocals never push it down */ this.subOut = G(0.9, this.sum); sc.connect(this.subOut); this.musicOut = G(0.9, this.sum); glue.connect(this.musicOut);
     this.room = c.createConvolver(); this.room.normalize = false; this.wet = G(0.2, this.sum); this.room.connect(this.wet); const pre = F('highpass', 190, 0.6, this.room); this.musicSend = G(0.5, pre); glue.connect(this.musicSend); this.fx = G(0.9, this.sum); this.fxSend = G(0.8, pre); this.fx.connect(this.fxSend); this.rumble = G(0, this.sum); this.low = G(1, this.sum);
     this.bass = 0.6; this.setBass(0.6); this.an = c.createAnalyser(); this.an.fftSize = 1024; glue.connect(this.an); this.buf = new Uint8Array(512); this.setRoom('arena');
   }
   /** 0 to 1. Turns up the low end of song files, and the strength of the added rumble. */
-  setBass(v) { this.bass = v; this.sub.gain.setTargetAtTime(0.75 + v * 1.35, this.c.currentTime, 0.05); this.low.gain.setTargetAtTime(0.25 + v * 1.1, this.c.currentTime, 0.05); }
+  setBass(v) { this.bass = v; this.sub.gain.setTargetAtTime(SUB(v), this.c.currentTime, 0.05); this.high.gain.setTargetAtTime(HIGH(v), this.c.currentTime, 0.05); this.low.gain.setTargetAtTime(0.25 + v * 1.1, this.c.currentTime, 0.05); }
   setRoom(k) { const r = ROOMS[k] || ROOMS.dry; if (this.roomK === k) return; this.roomK = k; this.room.buffer = echo(this.c, r); this.wet.gain.value = r[3] * 2.4; }
   setMaster(v) { this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.04); }
   // ---- building blocks

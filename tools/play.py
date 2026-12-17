@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 out = sys.argv[1]; W, H = map(int, sys.argv[2].split('x')); touch = 'touch' in sys.argv; port = next((a for a in sys.argv if a.isdigit()), '5203')
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
-    c = b.new_context(viewport=dict(width=W, height=H), has_touch=touch, is_mobile=touch, device_scale_factor=2 if touch else 1); g = c.new_page(); bad = []
+    c = b.new_context(viewport=dict(width=W, height=H), has_touch=touch, is_mobile=touch, device_scale_factor=(1 if "x1" in sys.argv else 2) if touch else 1); g = c.new_page(); bad = []
     g.on('console', lambda m: bad.append(f'{m.type}: {m.text[:700]}') if m.type in ('error', 'warning') else None); g.on('pageerror', lambda e: bad.append('ERR ' + str(e)[:700] + ' ' + str(getattr(e, 'stack', ''))[:500]))
     g.goto(f'http://localhost:{port}/'); 
     try: g.wait_for_function('window.app && app.cur && !app.busy', timeout=30000)

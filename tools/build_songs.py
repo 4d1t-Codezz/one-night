@@ -1,6 +1,6 @@
 # Makes public/songs.json (titles, official uploads, real setlists) and public/beats.json (beat times). No lyrics and no sound are stored.
 import json, re
-yt = json.load(open('raw/yt_ok.json', encoding='utf8')); ab = json.load(open('raw/beats2.json', encoding='utf8')); old = json.load(open('raw/beats.json', encoding='utf8'))
+yt = json.load(open('raw/yt_ok.json', encoding='utf8')); ab = json.load(open('raw/beats2.json', encoding='utf8'))
 A = [('The College Dropout', 2004, "We Don't Care|All Falls Down|Spaceship|Jesus Walks|Get Em High|Through the Wire"), ('Late Registration', 2005, "Heard 'Em Say|Touch the Sky|Gold Digger|Drive Slow|Roses|Diamonds from Sierra Leone|We Major|Hey Mama|Late"), ('Graduation', 2007, "Good Morning|Champion|Stronger|I Wonder|Good Life|Can't Tell Me Nothing|Flashing Lights|Homecoming"), ('808s & Heartbreak', 2008, "Say You Will|Heartless|Amazing|Love Lockdown|Paranoid|RoboCop|Street Lights|Coldest Winter"), ('My Beautiful Dark Twisted Fantasy', 2010, "Dark Fantasy|Gorgeous|Power|All of the Lights|Monster|So Appalled|Devil in a New Dress|Runaway|Hell of a Life|Lost in the World"), ('Watch the Throne', 2011, "No Church in the Wild|Lift Off|Niggas in Paris|Otis|Gotta Have It|New Day|Welcome to the Jungle|Who Gon Stop Me|H•A•M"), ('Cruel Summer', 2012, "Clique|Mercy|Cold|Don't Like.1"), ('Yeezus', 2013, "On Sight|Black Skinhead|I Am a God|New Slaves|Hold My Liquor|I'm in It|Blood on the Leaves|Guilt Trip|Send It Up|Bound 2"), ('The Life of Pablo', 2016, "Ultralight Beam|Father Stretch My Hands Pt. 1|Pt. 2|Famous|Feedback|Highlights|Freestyle 4|I Love Kanye|Waves|FML|Wolves|30 Hours|No More Parties in LA|Facts (Charlie Heat Version)|Fade|Saint Pablo"), ('ye', 2018, "I Thought About Killing You|Yikes|Ghost Town"), ('Kids See Ghosts', 2018, "Feel the Love|Reborn"), ('Jesus Is King', 2019, "Every Hour|Selah|Follow God|Closed on Sunday|Use This Gospel"), ('Donda', 2021, "Jail|Off the Grid|Hurricane|Praise God|Believe What I Say|Moon|Come to Life"), ('Vultures 1', 2024, "Carnival|Burn|Back to Me|Talking|Everybody"), ('Bully', 2026, "King|This a Must|Father|All the Love|Highs and Lows|Beauty and the Beast|I Can't Wait|Punch Drunk|White Lines|Bully|Last Breath"), ('Singles and features', None, "Run This Town|American Boy|All Day|Only One|FourFiveSeconds")]
 album = {t: (a, y) for a, y, l in A for t in l.split('|')}
 FEEL = {'Only One', 'Hey Mama', 'Street Lights', 'Coldest Winter', 'Say You Will', 'I Love Kanye'}
@@ -13,8 +13,6 @@ for t, y in yt.items():
         if bpm > 134: v = v[::2]; bpm /= 2
         err = abs(b['len'] - L); o['bpm'] = round(bpm, 1)
         if err < 2.6: beats[t] = [round(x * 100) for x in v]; o['beat'] = 1 if err < 1.05 else 2
-    elif old.get(t) and abs((old[t].get('len') or 0) - (L or 0)) < 8 and old[t].get('bpm'):
-        q = old[t]['bpm']; o['bpm'] = round(q / 2 if q > 134 else q, 1)
     songs.append(o)
 K = {s['t'] for s in songs}
 SETS = [('saint-pablo', 'Saint Pablo Tour', "Father Stretch My Hands Pt. 1|Pt. 2|Famous|Facts (Charlie Heat Version)|Mercy|Don't Like.1|All Day|Black Skinhead|Niggas in Paris|Can't Tell Me Nothing|Power|Blood on the Leaves|Freestyle 4|Jesus Walks|Flashing Lights|Highlights|Feedback|Wolves|Heartless|Runaway|Only One|I Love Kanye|Waves|All of the Lights|Good Life|Stronger|Touch the Sky|Fade|Ultralight Beam"),

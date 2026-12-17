@@ -15,7 +15,7 @@ const LANE = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 }, PADLANE = { 14: 0, 13: 1, 2
 export class Perform {
   constructor(app) {
     this.app = app; const p = app.plan, sh = this.sh = app.find(p.show), stage = isPlayable(sh.stage) ? sh.stage : 'saint-pablo', building = isPlayable(sh.stage) ? sh.building : STAGES[stage].homeKind; this.w = new ShowWorld(app.eng, { stage, building, outfit: p.outfit, mood: p.mood, soft: app.set.soft }); app.accent(p.mood); this.s = app.sound; this.s.setRoom(building); this.w.sound = (n, x, k) => this.s.play(n, x, k); this.w.fx.on = (n, x, z, size) => this.s.play(n, x, n === 'boom' ? 0.85 * (size || 1) : 0.8);
-    this.list = p.songs.slice(); this.i = -1; this.results = []; this.score = new Score(); this.energy = 0.42; this.wb = 0; this.phase = 'intro'; this.t = 0; this.q = []; this.notes = []; this.held = {}; this.mode = ''; this.bed = this.s.crowdBed(); this.idleB = 0; this.baseB = 0; this.fired = []; entrance(this.w); this.hud(); this.w.frozen = true; this.load(0); this.begin();
+    this.list = p.songs.slice(); this.i = -1; this.results = []; this.score = new Score(); this.energy = 0.42; this.wb = 0; this.phase = 'intro'; this.t = 0; this.q = []; this.notes = []; this.held = {}; this.mode = ''; this.bed = this.s.crowdBed(); this.idleB = 0; this.baseB = 0; this.fired = []; entrance(this.w); this.fit(); this.hud(); this.w.frozen = true; this.load(0); this.begin();
   }
   // ---- screen
   hud() {
@@ -96,7 +96,9 @@ export class Perform {
     const L = S.lyrics; if (L && this.phase === 'song') { const k = lineAt(L, t), ln = L[k]; if (k !== this.lk) { this.lk = k; E.lyric.replaceChildren(...(ln && ln.text ? [h('span', ln.text)] : []), h('small', L[k + 1]?.text || '')); } } else if (this.lk !== -2) { this.lk = -2; E.lyric.replaceChildren(); }
     if (this.phase === 'song' && !E.lanes.classList.contains('hide')) this.lanes.draw(dt, { t, notes: this.notes, look: { easy: 2.1, normal: 1.75, hard: 1.4 }[this.app.plan.level] || 1.75, how: this.how, bars: this.bars, combo: sc.combo, mult: sc.mult, touch: this.app.input.touch, voice: this.app.mic.live ? this.app.mic.v : null, want: this.want, good: this.good });
   }
-  render() { this.w.render(); } resize() { this.w.resize(); this.lanes?.size(); }
+  render() { this.w.render(); } resize() { this.w.resize(); this.lanes?.size(); this.fit(); }
+  /** on a phone the buttons cover the lower half, so the picture is pulled back and its middle moved up into the gap */
+  fit() { const W = innerWidth, H = innerHeight, c = this.w.cam, k = 1.3; if (W <= 760 && H > W) { const mid = this.app.plan.from === 'tube' ? 0.46 : 0.36; c.setViewOffset(W, H, (1 - k) * W / 2, H / 2 - mid * k * H, W * k, H * k); } else c.clearViewOffset(); }
   dispose() { this.dead = true; clearTimeout(this.sayT); this.app.music.stop(); this.app.tubeOn(false); this.app.tube.onerror = null; this.bed.stop(); this.app.mic.stop(); this.w.dispose(); }
 }
 const a0 = s => s.app.music; void $; void RULES; void thumb; void timeOf;
