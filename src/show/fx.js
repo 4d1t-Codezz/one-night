@@ -39,10 +39,10 @@ export class FX {
   later(dt, f) { this.jobs.push([this.t + dt, f]); }
   flash(x, y, z, c, k, d = 0.5, range = 120) { const l = this.flashes[this.fi++ % 4]; l.p.set(x, y, z); l.c.setRGB(...c); l.k0 = k; l.t0 = this.t; l.d0 = d; l.range = range; }
   /** one firework: a rising comet, then a burst of stars that leave trails */
-  shell(x, z, h, { y0 = 0.5, c = FIRE[Math.random() * 3 | 0], size = 1, type = Math.random() * 4 | 0, rise = 0.95 } = {}) {
+  shell(x, z, h, { y0 = 0.5, c = FIRE[Math.random() * 3 | 0], size = 1, type = Math.random() * 4 | 0, rise = 0.95, glare = 1 } = {}) {
     const t = this.t, G = this.glow; for (let i = 0; i < 46; i++) { const u = i / 46, y = y0 + (h - y0) * (1 - (1 - u) ** 1.7); G.put(x + R(0.12), y, z + R(0.12), t + rise * u, R(0.8), R(1) - 1.5, R(0.8), R(0.9, 0.35), 5, 3, 1.4, 0.035, 0, 1.2, 0.3); } this.on?.('rise', x, z);
     this.later(rise, () => {
-      const T = this.t, V = (type === 3 ? 15 : 19) * size, n = Math.round((type === 2 ? 220 : 330) * Math.min(1.3, size)), c2 = type === 1 ? FIRE[2] : c; G.put(x, h, z, T, 0, 0, 0, 0.35, 60, 50, 40, 6 * size, 2, 0, 0); this.flash(x, h, z, c, 7 * size, 0.9, 190); this.on?.('boom', x, z, size);
+      const T = this.t, V = (type === 3 ? 15 : 19) * size, n = Math.round((type === 2 ? 220 : 330) * Math.min(1.3, size)), c2 = type === 1 ? FIRE[2] : c; G.put(x, h, z, T, 0, 0, 0, 0.35, 60 * glare, 50 * glare, 40 * glare, 6 * size * (0.4 + 0.6 * glare), 2, 0, 0); this.flash(x, h, z, c, 7 * size * (0.15 + 0.85 * glare), 0.9, 190); this.on?.('boom', x, z, size);
       for (let i = 0; i < n; i++) { let d = ball(); if (type === 2) { const a = i / n * 6.283; d = [Math.cos(a) * 0.95, Math.sin(a) * 0.34, Math.sin(a) * 0.95]; } const v = V * (type === 1 ? R(1.02, 0.55) : R(1.04, 0.94)), life = (type === 3 ? R(3.1, 2.2) : R(1.9, 1.2)), k = type === 3 ? 1.6 : 1.9, B = type === 3 ? 4.5 : 5.5, q = i % 3 === 0 ? c2 : c; for (let j = 0; j < 4; j++) { const s = 1 - j * 0.26; G.put(x, h, z, T + j * (type === 3 ? 0.06 : 0.034), d[0] * v, d[1] * v, d[2] * v, life, q[0] * B * s, q[1] * B * s, q[2] * B * s, 0.055, 0, k, type === 3 ? 0.42 : 0.2, j ? 0.2 : Math.random()); } }
       for (let i = 0; i < 9; i++) { const d = ball(); this.soft.put(x, h, z, T, d[0] * 5, d[1] * 4, d[2] * 5, R(5, 3), 0.16, 0, 0, R(6, 4) * size, 1, 1.1, -0.004); }
     });

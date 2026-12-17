@@ -9,7 +9,7 @@ import { h, slider } from '../ui/dom.js';
 
 const lerp = (a, b, k) => a + (b - a) * k, damp = (r, dt) => 1 - Math.exp(-r * dt), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ---- things to build rooms with
-export const std = (c, r = 0.8, m = 0, x = {}) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: x.side ?? THREE.FrontSide }), x);
+export const std = (c, r = 0.8, m = 0, x = {}) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: x.side ?? THREE.FrontSide }), { ...x, key: (x.key || '') + (x.side ?? 0) });
 export const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide });
 export const worn = { fHead: FLOORFX, color: 'diffuseColor.rgb*=.72+.5*n3(vWp*.7)*n3(vWp*2.3)*2.;', rough: 'roughnessFactor*=.8+.4*n3(vWp*1.9);' };
 /** many boxes as one mesh: [w, h, d, x, y, z, turn] */
