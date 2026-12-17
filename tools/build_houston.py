@@ -6,7 +6,7 @@ R = '''0:00|Dark Fantasy|0|0 dark none white .5;.6 dark none white .8
 0:40|Waves|0|0 earth none blue .8;.3 earth cone white .3;.85 earth rods white .2
 2:07|Father Stretch My Hands Pt. 1|0|0 earth none blue .6;.45 earth cone warm .4;.9 earth none blue .2
 4:28|Can't Tell Me Nothing|0|0 earth up warm 1;.5 earth none warm .8
-7:33|Niggas in Paris|0|0 mono none white .3
+7:33|Niggas in Paris|0|0 mono none white .3;.10 mono cross white .4;.16 mono none white .3;.5 mono cross white .4;.6 mono none white .3
 10:17|Mercy|0|0 mono none white .2;.6 mono skirt white .3
 12:08|Praise God|0|0 mono none white .2;.6 mono cage white .2;.8 mono spokes white .2
 13:27|Black Skinhead|0|0 mono up white .6;.6 mono none white .3

@@ -122,6 +122,34 @@
      "none",
      "white",
      0.3
+    ],
+    [
+     0.1,
+     "mono",
+     "cross",
+     "white",
+     0.4
+    ],
+    [
+     0.16,
+     "mono",
+     "none",
+     "white",
+     0.3
+    ],
+    [
+     0.5,
+     "mono",
+     "cross",
+     "white",
+     0.4
+    ],
+    [
+     0.6,
+     "mono",
+     "none",
+     "white",
+     0.3
     ]
    ],
    "sec": 164

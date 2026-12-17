@@ -46,7 +46,7 @@ export class App {
 }
 /** the stadium behind the front screen, with a quiet crowd and no sound */
 class Menu {
-  constructor(app) { this.app = app; this.t = 0; this.k = -1; const w = this.w = new ShowWorld(app.eng, { stage: 'houston', building: 'reliant', outfit: app.plan.outfit, mood: 'white', soft: true }); app.accent('cold'); w.crowd.phones = 0.3; w.noMic = false; w.dir.set('wide'); w.dir.yaw = 0.5; w.stage.curtain.y = -20; w.stage.curtain.h = 1; app.ui.replaceChildren(); this.off = home(app); }
+  constructor(app) { this.app = app; this.t = 0; this.k = -1; const w = this.w = new ShowWorld(app.eng, { stage: 'houston', building: 'reliant', outfit: app.plan.outfit, mood: 'white', soft: true }); app.accent('cold'); w.gold(); w.crowd.phones = 0.3; w.noMic = false; w.dir.set('wide'); w.dir.yaw = 0.5; w.stage.curtain.y = -20; w.stage.curtain.h = 1; app.ui.replaceChildren(); this.off = home(app); }
   update(dt) { this.t += dt; const b = this.t * 1.3, L = [['earth', 'none', 'blue'], ['earth', 'cone', 'blue'], ['mono', 'cage', 'white'], ['earth', 'rods', 'white'], ['moon', 'skirt', 'warm']], k = Math.floor(this.t / 11) % L.length; if (k !== this.k) { this.k = k; this.w.stage.setLook(...L[k], 0.3); } this.w.dir.yaw += dt * 0.012; this.w.update(dt, { beat: b, pulse: 0.15, energy: 0.5, voice: 0 }); }
   render() { this.w.render(); } resize() { const c = this.w.cam, W = innerWidth, H = innerHeight; c.setViewOffset(W, H, W > 760 ? -W * 0.17 : 0, W > 760 ? 0 : H * 0.16, W, H); } key(c) { this.off?.key?.(c); }
   dispose() { this.w.cam.clearViewOffset(); this.w.dispose(); }

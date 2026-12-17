@@ -69,14 +69,14 @@ vec2 sc=vec2(q.x*4096.,q.y*2048.);float nr=1.-smoothstep(.04,.22,fwidth(sc.y)*.2
   };
   const S = {
     name: 'houston', round: true, imag: true, hole: (x, z) => Math.hypot(x, z) < 27.2, home: V3(0, DOME.h, 0.15), height, hall: { r: 46, y: 19, far: 60 }, crowdDist: 33, crowdR: 31, label: 'The globe', noFloor: false, screens: [cur],
-    limit(v) { const d = Math.hypot(v.x, v.z); if (d > 4.6) { v.x *= 4.6 / d; v.z *= 4.6 / d; } }, toWorld: (v, o = V3()) => o.copy(v), focus: () => [0, 0],
+    limit(v) { const d = Math.hypot(v.x, v.z); if (d > 4.6) { v.x *= 4.6 / d; v.z *= 4.6 / d; } }, faceTo: (l, t) => S.faceNow ?? t * 0.19 + Math.sin(t * 0.31) * 0.9, toWorld: (v, o = V3()) => o.copy(v), focus: () => [0, 0],
     curtain: { y: 0, h: CURTAIN.h, to: 'up', feed: 0, glow: 0 }, seen: want,
     /** a new look: globe picture, beams, tint, smoke */
     setLook(gl, b, t, smoke) { S.gl = gl; next = b; S.tint = t; S.smoke = smoke; },
     gl: 'dark', tint: 'white', smoke: 0.2,
     update(dt, t, c) {
       const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k)), q = GLOBES[S.gl] || GLOBES.dark, D = 1 - desk.dark; u.uGl.value.lerp(gT.set(...q), 1 - Math.exp(-dt * 3.2)); bri = ease(bri, S.gl === 'dark' ? 0 : 1, 4); u.uBr.value = bri * D * (0.34 + 0.05 * c.pulse); spin = ease(spin, S.fast ? 4.5 : 1, 0.9); u.uSpin.value -= dt * 0.0052 * spin; u.uAir.value = t; e3.set(1.35, 0, 0.3); u.uRot.value.setFromMatrix4(rot.makeRotationFromEuler(e3));
-      if (now.beams !== next) { now.k = Math.max(0, now.k - dt * 3.2); if (now.k <= 0) now.beams = next; } else now.k = Math.min(1, now.k + dt * 2.2); aimAll(now.beams, t, c.beat); now.tint.lerp(tc.setRGB(...(TINT[S.tint] || TINT.white)), 1 - Math.exp(-dt * 3)); const hit = desk.hit, st = desk.strobe > 0 ? (desk.soft ? 0.75 + 0.25 * Math.sin(t * 8) : (t * 11) % 1 < 0.32 ? 2.2 : 0.05) : 1, K = now.k * D * desk.master * st * (0.72 + 0.38 * c.pulse);
+      if (now.beams !== next) { now.k = Math.max(0, now.k - dt * 3.2); if (now.k <= 0) now.beams = next; } else now.k = Math.min(1, now.k + dt * 2.2); S.beamNow = now.beams; aimAll(now.beams, t, c.beat); now.tint.lerp(tc.setRGB(...(TINT[S.tint] || TINT.white)), 1 - Math.exp(-dt * 3)); const hit = desk.hit, st = desk.strobe > 0 ? (desk.soft ? 0.75 + 0.25 * Math.sin(t * 8) : (t * 11) % 1 < 0.32 ? 2.2 : 0.05) : 1, K = now.k * D * desk.master * st * (0.72 + 0.38 * c.pulse);
       for (const l of [...top, ...low, ...cross]) { l.k = (l.kk || 0) * K; l.c.copy(now.tint).lerp(tc.setRGB(1, 1, 1), hit * 0.6); } const inR = now.beams === 'cone' || now.beams === 'rods'; ringG[0].material.color.copy(now.tint).multiplyScalar(now.beams === 'cone' ? 7 * K : 0.004); ringG[1].material.color.copy(now.tint).multiplyScalar(inR && now.beams === 'rods' ? 5 * K : 0.004);
       const pc = S.gl === 'earth' ? [0.45, 0.68, 1] : S.gl === 'moon' ? [1, 0.93, 0.8] : S.gl === 'night' ? [0.5, 0.6, 0.9] : [0.9, 0.96, 1]; proj.forEach((l, i) => { l.c.setRGB(...pc); l.k = bri * D * [0.85, 0.42, 0.3, 0.5][i]; });
       core.c.copy(now.tint); core.k = K * ({ cone: 1.1, rods: 0.35, cage: 0.22, bars: 0.4 }[now.beams] || 0) + hit * 0.8; core.beam = now.beams === 'cone' ? 0.16 : 0; glow.c.setRGB(...pc); glow.k = bri * D * 0.9; foot.c.copy(glow.c); foot.k = bri * D * 0.8; if (c.man) foot.p.set(c.man.x * 0.9, height(c.man.x, c.man.z) - 0.5, c.man.z * 0.9);

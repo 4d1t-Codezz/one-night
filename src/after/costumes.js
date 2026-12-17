@@ -1,0 +1,18 @@
+// Halloween costumes for the guests: plain, generic ones, built from simple shapes and worn on the head or over the body.
+import * as THREE from 'three';
+import { std, glow } from './walk.js';
+const V = (x, y) => new THREE.Vector2(x, y); let M = null;
+const mats = () => M ||= { black: std(0x0a0a0b, 0.8, 0, { side: THREE.DoubleSide }), white: std(0xc9c5bb, 0.95, 0, { side: THREE.DoubleSide, key: 'sheet' }), red: std(0x7a0c08, 0.5), gold: glow(3.2, 2.2, 0.8), pink: std(0xb06a70, 0.9), orange: std(0xb8480c, 0.55), green: std(0x1f3a1c, 0.8), hole: new THREE.MeshBasicMaterial({ color: 0x020202 }), silver: std(0x9a9ea2, 0.25, 0.9) };
+const KIT = {
+  witch(g, m) { g.add(new THREE.Mesh(new THREE.LatheGeometry([V(0.001, 0.44), V(0.02, 0.40), V(0.05, 0.28), V(0.095, 0.10), V(0.105, 0.015), V(0.235, 0), V(0.24, -0.004), V(0.1, 0.004)], 30), m.black)); g.children[0].position.y = 0.155; g.children[0].rotation.x = -0.12; },
+  horns(g, m) { for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.085, 12), m.red); h.position.set(s * 0.062, 0.225, 0.035); h.rotation.z = -s * 0.3; g.add(h); } },
+  halo(g, m) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.009, 10, 40).rotateX(Math.PI / 2), m.gold); h.position.y = 0.31; h.rotation.x = 0.16; g.add(h); },
+  ears(g, m) { for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.16, 6, 14), m.white), i = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.12, 6, 12), m.pink); e.scale.z = 0.5; i.scale.z = 0.5; e.position.set(s * 0.048, 0.30, 0); i.position.set(s * 0.048, 0.30, 0.011); e.rotation.z = i.rotation.z = -s * 0.16; g.add(e, i); } },
+  cat(g, m) { for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.07, 4), m.black); e.position.set(s * 0.066, 0.222, 0.02); e.rotation.z = -s * 0.28; g.add(e); } },
+  pumpkin(g, m) { const s = new THREE.SphereGeometry(0.185, 36, 22), p = s.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), k = 0.92 + 0.08 * Math.abs(Math.cos(a * 5)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.9, p.getZ(i) * k); } s.computeVertexNormals(); const b = new THREE.Mesh(s, m.orange); b.position.set(0, 0.10, 0.02); g.add(b); for (const x of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.032, 3), m.hole); e.position.set(x * 0.062, 0.13, 0.195); e.rotation.z = Math.PI / 2; g.add(e); } const mo = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.026), m.hole); mo.position.set(0, 0.045, 0.199); g.add(mo); },
+  crown(g, m) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.094, 0.07, 10, 1, true), m.silver); c.material.side = THREE.DoubleSide; c.position.y = 0.205; g.add(c); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, t = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.06, 6), m.silver); t.position.set(Math.sin(a) * 0.098, 0.262, Math.cos(a) * 0.098); g.add(t); } },
+  mask(g, m) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.122, 28, 20, 0, Math.PI, 0.55, 1.75).rotateY(-Math.PI / 2 + Math.PI / 2), m.white); s.scale.set(0.82, 1.12, 0.95); s.position.set(0, 0.07, 0.028); g.add(s); for (const x of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.021, 18), m.hole); e.scale.y = 1.35; e.position.set(x * 0.042, 0.09, 0.145); g.add(e); } },
+};
+const ORDER = ['witch', 'horns', 'ears', 'pumpkin', 'cat', 'halo', 'mask', 'crown', null];
+/** put a costume on a guest. The head bone carries it, so it nods and dances with them */
+export function dress(g, i) { const k = ORDER[(i * 4 + 1) % ORDER.length]; if (!k) return g; const p = new THREE.Group(); KIT[k](p, mats()); g.bones[4].add(p); g.costume = k; return g; }
