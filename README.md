@@ -29,7 +29,7 @@ Ye and his team did not make it, approve it or take part in it. No songs, lyrics
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 20 or newer and a recent Chrome or Edge.
+You need [Node.js](https://nodejs.org) 22 or newer and a recent Chrome or Edge.
 
 ```
 npm install
