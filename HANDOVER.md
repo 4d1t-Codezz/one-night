@@ -1,19 +1,16 @@
-# Ye Live hand-over (2026-12-16, stopped by usage limit)
-Repo: this folder, branch main, local only. On-screen name is "One Night" because a real "Ye Live Concert Tour" exists.
+# One Night hand-over (2026-12-16)
+Repo: this folder, branch main, local only (no remote; do not push or publish without a yes). Start with README.md.
 
-## Works (seen in a muted headless browser at 1440x860)
-Title -> 569-show list with sources -> planner -> walk-in -> first song with the official YouTube video, notes, effect buttons. 17 logic tests passed (beats, lyrics files, pitch, notes, scoring).
+## Done and checked in a muted headless browser, finished build, 1440x860
+Whole night: title, 569 shows, planner, walk-in, show, result, backstage, drive, party, summary. Four built stages (Saint Pablo, 2026 globe, Yeezus, Watch the Throne) = 166 dates. All 5 walk-ins, all 12 effects, own file plus .lrc, pause, mic with a fake input. About 165 frames a second everywhere on this PC. 30 tests pass.
+Phone size 390x844 touch: every screen looked at. (In tools/play.py the YouTube box draws at a quarter size at 2x scale; pass `x1` for true pictures.)
+Sound (tools/sound.py): no flat-topped samples, peak 0.95 with everything at once; the bass slider moves the low end of song files by about 4.5 dB.
+
+## Not checked
+Real singing into a mic, real speakers, a real phone, a gamepad, real Spotify playback.
 
 ## Not built
-- Backstage walk, highway drive, after party: src/after/*.js and src/drive/drive.js are empty placeholders. main.js leave() goes to the title until app.after is set.
-- Only the Saint Pablo stage exists. Other dates play on it, and the list says so.
-- open.mjs (port 5204), Ye Live.bat, README with credits, tests for show sources and for the drive.
-
-## Built but not checked
-Anything after the first seconds of song 1: breaks, finale, results, pause, mic, own files, each effect from its button, other walk-ins, phone size, sound chain (bass level and clipping not measured).
-
-## Next steps
-1. Beat lookup finished and public/*.json rebuilt from it. Songs without "beat":1 in public/songs.json still need tapping (B) or another source; pick default songs that have one.
-2. Play a full show with tools/play.py (steps on stdin), then phone size 390x844 touch.
-3. Offline sound render, then backstage, drive, party, launcher.
-Dev server: npm run dev (5203). Use localhost, not 127.0.0.1.
+- 403 dates play on the Saint Pablo stage and say so. Next best stages by number of dates: Glow in the Dark (81), Touch the Sky (57), Vultures (14), Sunday Service (9).
+- The bass slider cannot change YouTube or Spotify sound; it only sets the added beat rumble there.
+- Lyrics inside the game need the player's .lrc file. Genius's official lyrics embed worked on localhost but needs a song number per title; waiting for a yes.
+- Songs without "beat":1 in public/songs.json need four taps on B.
