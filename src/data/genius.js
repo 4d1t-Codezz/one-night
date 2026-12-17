@@ -1,7 +1,9 @@
 // Lyrics come from Genius's own lyrics box. The game stores only the song numbers, which the player adds by pasting the code from the Embed button on a song's Genius page.
 import { matchTitle } from '../audio/song.js';
 const KEY = 'onenight.genius', KNOWN = { Mercy: 70324 };
-export const numbers = () => { try { return { ...KNOWN, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...KNOWN }; } };
+/** the lyrics box needs the game's own small server, so the web copy does without it */
+export const LOCAL = typeof location === 'undefined' || ['localhost', '127.0.0.1'].includes(location.hostname);
+export const numbers = () => { if (!LOCAL) return {}; try { return { ...KNOWN, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...KNOWN }; } };
 const keep = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* private window */ } };
 /** reads one or more pasted Embed codes: [{ id, title }] */
 export function readCodes(text) { const out = new Map(); for (const m of text.matchAll(/data-song-id=['"]?(\d{1,12})['"]?[^>]*>([\s\S]*?)(?=<script|$)/g)) { const q = m[2].replace(/<[^>]*>/g, '').match(/[“"](.+?)[”"] by /); out.set(+m[1], { id: +m[1], title: q ? q[1] : '' }); } if (!out.size) for (const m of text.matchAll(/genius\.com\/songs\/(\d{1,12})/g)) out.set(+m[1], { id: +m[1], title: '' }); return [...out.values()]; }

@@ -2,7 +2,9 @@
 
 A fan-made 3D browser game. You are on top of the globe at Reliant Stadium on 31 October 2026, looking out of Ye's own eyes, for the show, the drive and the after.
 
-![The front screen](docs/home.jpg)
+**[Play it in your browser](https://4d1t-codezz.github.io/one-night/)**. Best on a computer with a good graphics card, in Chrome or Edge, with headphones.
+
+[![The front screen](docs/home.jpg)](https://4d1t-codezz.github.io/one-night/)
 
 Ye and his team did not make it, approve it or take part in it. No songs, lyrics or voices are stored in this project.
 
@@ -25,7 +27,7 @@ Ye and his team did not make it, approve it or take part in it. No songs, lyrics
 |---|---|
 | ![The drive](docs/drive.jpg) | ![The after party](docs/club.jpg) |
 
-## Play it
+## Run it yourself
 
 You need [Node.js](https://nodejs.org) 20 or newer and a recent Chrome or Edge.
 
@@ -61,7 +63,7 @@ Leave the controls alone and he moves by himself. Touch and gamepad work too.
 - **Your Spotify**: the game opens a search in your own Spotify and you press play there. Spotify's player is not embedded, because its rules do not allow that in games.
 - **Your own files**: read in the browser, never uploaded. Add an `.lrc` file for timed lyrics.
 
-Lyrics show in Genius's own lyrics box, once you paste in a song's Embed code. The microphone only starts when you click, and nothing is recorded or sent.
+When you run it yourself, lyrics can show in Genius's own lyrics box, once you paste in a song's Embed code. The web copy leaves that out. The microphone only starts when you click, and nothing is recorded or sent.
 
 ## How true to the night is it?
 

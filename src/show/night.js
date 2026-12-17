@@ -6,7 +6,7 @@ import { CURTAIN, DOME } from './houston.js';
 import { Guest } from '../core/people.js';
 import { lit } from '../core/rig.js';
 import { dragLook, thumb } from '../core/input.js';
-import { Words, numbers } from '../data/genius.js';
+import { Words, numbers, LOCAL } from '../data/genius.js';
 import { lineAt } from '../audio/lrc.js';
 import { h, clock, slider } from '../ui/dom.js';
 import { lookAt, plan, hype, STYLE, HIGHLIGHTS } from './script.js';
@@ -49,12 +49,12 @@ export class Night {
     const a = this.app, E = this.el = {}, btn = x => { const b = h('button.act2', { 'data-act': x.id, onpointerdown: e => { e.preventDefault(); this.act(x.id); } }, h('kbd', x.cap), h('span', x.t), h('i')); x.b = b; return b; }; this.acts = ACTS.map(x => ({ ...x })); const B = this.acts.map(btn);
     E.song = h('b'); E.sub = h('span'); E.bar = h('i'); E.mtr = h('i'); E.tip = h('div.tip2.hide'); E.word = h('div.lyric2'); E.big = h('div.say2'); this.camB = CAMS.map(([m, t]) => h('button', { onclick: () => innerWidth <= 860 ? this.key('KeyC') : this.cam(m) }, t)); E.mic = h('button', { onclick: () => this.mic() }, 'Mic'); E.lyr = h('button', { onclick: () => this.lyrics() }, 'Lyrics'); E.words = h('div.words2.hide'); this.words = new Words(E.words, () => { this.gone = true; this.wordsUp(); });
     E.stick = h('div.stick', h('i')); thumb(E.stick, a.input.stick);
-    this.ui = h('div.night', h('div.np', E.song, E.sub, h('div.ln', E.bar), h('div.ln.m', E.mtr)), E.words, E.big, E.word, E.tip, h('div.cams', this.camB), h('div.more', h('button', { onclick: () => this.songs() }, 'Songs'), E.lyr, E.mic, h('button', { onclick: () => this.next() }, 'Next song'), h('button', { onclick: () => this.pause() }, 'Menu')), h('div.dock', h('div.grp', B.slice(0, 4)), h('div.grp', B.slice(4))), E.stick); a.ui.append(this.ui);
+    this.ui = h('div.night', h('div.np', E.song, E.sub, h('div.ln', E.bar), h('div.ln.m', E.mtr)), E.words, E.big, E.word, E.tip, h('div.cams', this.camB), h('div.more', h('button', { onclick: () => this.songs() }, 'Songs'), LOCAL && E.lyr, E.mic, h('button', { onclick: () => this.next() }, 'Next song'), h('button', { onclick: () => this.pause() }, 'Menu')), h('div.dock', h('div.grp', B.slice(0, 4)), h('div.grp', B.slice(4))), E.stick); a.ui.append(this.ui);
     this.camMark(); if (a.set.words === undefined) a.set.words = innerWidth > 760; E.out = null;
   }
   tip(t, sec = 7) { const e = this.el.tip; clearTimeout(this.tipT); e.classList.toggle('hide', !t); if (t) { e.textContent = t; this.tipT = setTimeout(() => e.classList.add('hide'), sec * 1000); } }
   say(t, sub = '', sec = 3) { const e = this.el.big; e.replaceChildren(t, sub ? h('small', sub) : ''); e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), sec * 1000); }
-  lyrics() { const a = this.app; if (!this.words.id || this.gone) { this.tip(this.gone ? 'Genius did not answer, so there are no lyrics right now.' : 'No lyrics added for this song yet. Add them in the menu under Lyrics.'); return; } a.set.words = !a.set.words; a.save(); this.wordsUp(); }
+  lyrics() { const a = this.app; if (!LOCAL) return; if (!this.words.id || this.gone) { this.tip(this.gone ? 'Genius did not answer, so there are no lyrics right now.' : 'No lyrics added for this song yet. Add them in the menu under Lyrics.'); return; } a.set.words = !a.set.words; a.save(); this.wordsUp(); }
   wordsUp() { const on = !!(this.app.set.words && this.words.id && !this.gone); this.el.words.classList.toggle('hide', !on); this.el.lyr.classList.toggle('on', on); }
   async mic() { const m = this.app.mic; if (m.live) m.stop(); else try { await m.start(); this.tip('Mic is on. Sing and the crowd gets louder. Headphones stop the music leaking in. Nothing is recorded.'); } catch { this.tip('The browser did not give us the microphone.'); } this.el.mic.classList.toggle('on', m.live); }
   songs() { if (this.sheet) { this.sheet.remove(); this.sheet = null; return; } document.exitPointerLock?.(); const full = plan('full', this.real, 0), L = h('div.sl', h('div.slh', h('b', 'Jump to a song'), h('button', { onclick: () => this.songs() }, 'Close')), h('div.scroll', full.map((x, k) => h('button' + (x.t === this.seg?.t ? '.on' : ''), { onclick: () => { this.songs(); this.jump(full, k); } }, h('i', k + 1), h('span', x.name), h('em', x.guest || ''))))); this.sheet = L; this.ui.append(L); L.querySelector('.on')?.scrollIntoView({ block: 'center' }); }

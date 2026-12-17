@@ -1,5 +1,5 @@
 # One Night hand-over (2026-12-17)
-Start with README.md. Focus since 2026-12-17: one show only, Houston, Halloween 2026, in first person. The old note lanes, scoring, show picker and planner were removed (last in commit 3799676). Their data (data/shows.json, data/stages.json) and the other stages (src/show/sets.js) are still here for later.
+Start with README.md. Public repo and play link (https://4d1t-codezz.github.io/one-night/); every push to main redeploys both. Focus since 2026-12-17: one show only, Houston, Halloween 2026, in first person. The old note lanes, scoring, show picker and planner were removed (last in commit 3799676). Their data (data/shows.json, data/stages.json) and the other stages (src/show/sets.js) are still here for later.
 
 ## Checked in a muted headless browser, finished build, 1440x860
 Front screen, options, opening, ten songs, effects by key, all cameras, ending, backstage, drive, arrival, club. About 165 frames a second on this PC in the show, drive and club. Phone size 390x844: each screen looked at. 35 tests pass.

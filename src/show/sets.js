@@ -19,7 +19,7 @@ function heads(g, lamps, s = 1) { const c = new THREE.InstancedMesh(new THREE.Cy
 // ---------------------------------------------------------------- Globe, 2026: half a planet on the stadium floor, with the performer tied on at the top
 function globe({ rig, scene, desk, building }) {
   const R = 8.2, arena = building === 'arena', g = new THREE.Group(); scene.add(g); const A = arena ? 14 : 40, B = arena ? 27 : 54, H = arena ? 25 : 45.6;
-  const u = { uE: { value: tex('earth') }, uN: { value: tex('night') }, uO: { value: tex('moon') }, uMix: { value: 0 }, uSpin: { value: 0 }, uK: { value: 1 }, uTint: { value: new THREE.Color() } };
+  const u = { uE: { value: tex('earthc') }, uN: { value: tex('night') }, uO: { value: tex('moon') }, uMix: { value: 0 }, uSpin: { value: 0 }, uK: { value: 1 }, uTint: { value: new THREE.Color() } };
   const skin = std(0x050506, 0.42, 0.1, { key: 'globe', uniforms: u, vHead: 'varying vec2 vG;', vs: 'vG=uv;', fHead: 'varying vec2 vG;uniform sampler2D uE,uN,uO;uniform float uMix,uSpin,uK;uniform vec3 uTint;', emissive: `
 vec2 gu=vec2(vG.x+uSpin,vG.y);float sun=smoothstep(-.35,.45,sin((vG.x+uT*.006)*6.2832));vec3 ea=texture2D(uE,gu).rgb;ea=mix(vec3(dot(ea,vec3(.25,.6,.15))),ea,.72);ea=pow(ea,vec3(.9))*vec3(.95,1.1,1.05)+vec3(0.,.006,.012);vec3 ci=texture2D(uN,gu).rgb;ci=pow(ci,vec3(1.4))*vec3(2.6,1.45,.55);vec3 mo=texture2D(uO,gu).rgb;mo=pow(mo,vec3(1.8))*1.5;
 vec3 gl=mix(ea*(.07+1.25*sun)+ci*(1.-sun*.9),mo*(.16+1.05*sun),uMix);vec2 cl=vec2(vG.x*860.*max(.12,cos(vG.y*1.5708)),vG.y*220.);float fw=fwidth(cl.y)+.001;vec2 px=abs(fract(cl)-.5);float led=mix(1.,.5+.75*step(max(px.x,px.y),.38),1.-smoothstep(.35,.8,fw));
