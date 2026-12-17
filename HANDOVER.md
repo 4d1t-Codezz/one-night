@@ -7,8 +7,9 @@ The real-night recording was seen playing in step with the game in the in-app br
 
 ## Dancing and the view through his eyes (rebuilt 2026-12-17)
 - `src/show/dancer.js` makes every move from the beat: planted feet, springs for hands and body, six hand shapes (`public/hands.bin`, from `tools/people/hands.py`). Moves are in LEFT, RIGHT, BODY, PHRASES; SEEN and SEENR shift the hands so they show in first person.
-- Beats of the live recording: `public/live.json`, made by `tools/find_live_beats.py` from bass and treble strength noted while the recording played (no sound kept). Songs it was not sure about are left out and use the known or a guessed tempo.
-- 41 of 49 songs have real beats. Doubtful ones (Carnival, Father, Come to Life, Runaway, Ghost Town, Bound 2, Legacy, Moon) are left out. `python tools/check_beats.py raw/live/r*.txt` shows how well the marks sit on the recording; the raw readings are only on this PC.
+- Beats of the live recording: `public/live.json`, made by `tools/load_four.py raw/live/four/*.txt` then `tools/find_live_beats.py`, from the strength of four ranges of sound noted while the recording played at 4x (no sound kept; readings are only on this PC). Per song: `bpm`, `a` = [second, beat] marks, `f` = first bar, `l` = how hard each bar hits (0 to 9), `x` = beats where a drop lands. Multiples of 4 are the first beat of a bar (kick on 1, snare on 2 and 4).
+- All 49 songs have beats. The earlier map (two ranges, one fixed tempo per song) had 10 tempos wrong and Blood on the Leaves half a beat off. Legacy and Good Life change speed inside the song. Which beat starts the bar is least certain in Ghost Town, Fein, I Can't Wait, American Boy and Runaway.
+- Timing checks: `check_beats.py` (map against the recording), `onbeat.py` (each body part against the beat), `drops.py` (landing on every drop), `clock.py` (game clock against YouTube's player). In dancer.js, LEAD is how early each part starts so that it arrives on the beat; `drop()` in night.js starts the jump 0.73 s before a drop.
 - Check movement with `python tools/smooth.py` (foot slide, knee bend, turning and hand speed) and `tools/strip.py` (picture strips).
 - Bad cloth shading near the camera came from mixing world-space and camera-space normals: keep `-vViewPosition` in the bump code.
 

@@ -57,6 +57,21 @@ def follow(o, b, t0):
     path = np.array(path[::-1]); un = np.unwrap(path / N * 2 * np.pi) / (2 * np.pi); good = L[np.arange(len(L)), path]; rest = np.median(L, 1); sm = np.convolve(np.pad(un, 2, 'edge'), np.ones(5) / 5, 'valid'); jump = np.abs(np.diff(un)).max() if len(un) > 1 else 0
     return T + W / 2, sm if jump < .12 else un, good, rest, p
 
+KICK, SNARE, HALF = np.array([1, -.2, -.3, -.1, .2, -.1, -.3, -.2]), np.array([-.5, -.2, .9, -.2, -.5, -.2, .9, -.2]), np.array([-.5, -.2, -.1, -.2, 1.5, -.2, -.1, -.2])
+def bars_of(ne, te, O):
+    """where the bar starts, four bars at a time: the kick falls on one, the snare on two and four (or on three when it is half time)"""
+    pick = lambda y: np.array([y[max(0, int(x * FS) - 3):int(x * FS) + 4].max() for x in te]); z = lambda x: (x - x.mean()) / (x.std() + 1e-9); k, sn = z(pick(O[0])), z(pick(O[3]) + .4 * pick(O[2])); c0 = np.arange(ne[0], ne[-1] + 1, 32); c0 = c0[:-1] if len(c0) > 1 and ne[-1] - c0[-1] < 16 else c0; R = []
+    for x in c0:
+        m = (ne >= x) & (ne < x + 32); R.append([sum(K[(ne[m] - ph) % 8] @ y[m] for K, y in ((KICK, k),)) / 8 + max(SNARE[(ne[m] - ph) % 8] @ sn[m], HALF[(ne[m] - ph) % 8] @ sn[m]) / 8 for ph in range(8)])
+    R = np.array(R); S_ = R[0].copy(); back = []; COST = 9.0
+    for r in R[1:]: q = int(S_.argmax()); j = np.where(S_ >= S_[q] - COST, np.arange(8), q); back.append(j); S_ = S_[j] - COST * (j != np.arange(8)) + r
+    p = [int(S_.argmax())]
+    for j in back[::-1]: p.append(int(j[p[-1]]))
+    p = p[::-1]; out = []
+    for x, v in zip(c0, p):
+        if out and out[-1][2] == v: out[-1][1] = x + 32
+        else: out.append([x, x + 32, v])
+    out[-1][1] = ne[-1] + 1; t = np.sort(R.sum(0)); return out, float((t[-1] - t[-2]) / len(R))
 out = {}
 def settle(o, b):
     """the exact tempo: the one whose beats stay together longest"""
@@ -82,14 +97,17 @@ for s in H:
         for a2, (b, k, good, rest, T, u, p) in fits[i - 1:i + 1]: v.append(np.interp(t, a2 + T, good / (rest + 1e-9)))
         d = v[0] - v[1]; parts[i][0] = parts[i - 1][1] = float(t[int(np.argmax(np.cumsum(d)))])
     for (a, e, _, r), (a2, (b, k, good, rest, T, u, p)) in zip(parts, fits):
-        bt = lambda n: np.interp(n, np.r_[T[0] - 30, T, T[-1] + 30] / p - np.r_[u[0], u, u[-1]], np.r_[T[0] - 30, T, T[-1] + 30]) + a2; nb = np.arange(np.floor((a - a2) / p) - 3, np.ceil((e - a2) / p) + 4); tb = bt(nb); ok = (tb > a) & (tb < e - .05); nb, tb = nb[ok], tb[ok]
-        if len(nb) < 8: continue
-        pick = lambda y, w=3: np.array([y[max(0, int(x * FS) - w):int(x * FS) + w + 1].max() for x in tb]); kick, snare, body = pick(O[0]), pick(O[3]), pick(O[1]) + pick(O[2]); lb = np.array([loud[int(x * FS):int((x + p) * FS) + 1].mean() for x in tb]); nov = np.zeros(len(tb))
-        for i in range(8, len(tb) - 8): nov[i] = abs(lb[i:i + 8].mean() - lb[i - 8:i].mean())
-        nov = np.maximum(0, nov - np.percentile(nov, 80)); par = [(z(kick)[(nb % 2) == w].mean() - z(snare)[(nb % 2) == w].mean()) for w in (0, 1)]; bar = [.5 * par[w % 2] + .5 * z(kick)[nb % 4 == w].mean() + .25 * z(body)[nb % 4 == w].mean() + .12 * z(nov)[nb % 4 == w].mean() for w in range(4)]; one = int(np.argmax(bar)); n = nb - nb[0] - ((one - nb[0]) % 4)
-        # count on from the part before, so that bars stay bars
-        if NN: prev = NN[-1][-1] + (tb[0] - TT[-1][-1]) / p; n = n - n[0] + 0; off = (nb[0] - one) % 4; n = n + off + 4 * round((prev - off) / 4); n = n + (4 if n[0] <= NN[-1][-1] + .4 * (tb[0] - TT[-1][-1]) / p else 0)
-        NN.append(n); TT.append(tb); m = (T + a2 > a) & (T + a2 < e); sure.append((float(np.mean(good[m]) / np.mean(rest[m])) if m.any() else 1, e - a)); shown.append(f"{a:.0f}-{e:.0f}s {b:.2f} ({r:.2f}, held {sure[-1][0]:.2f})")
+        bt = lambda n: np.interp(n, np.r_[T[0] - 30, T, T[-1] + 30] / p - np.r_[u[0], u, u[-1]], np.r_[T[0] - 30, T, T[-1] + 30]) + a2; ne = np.arange(np.floor((a - a2) / p) - 3, np.ceil((e - a2) / p) + 4, .5); te = bt(ne); ok = (te > a) & (te < e - .05); ne, te = np.round(ne[ok] * 2).astype(int), te[ok]
+        if len(ne) < 16: continue
+        runs, edge_ = bars_of(ne, te, O)
+        for first, last, ph in runs:
+            m = (ne >= first) & (ne < last) & ((ne - ph) % 2 == 0); n, tb = (ne[m] - ph) // 2, te[m]
+            if len(n) < 2: continue
+            # count on from the part before, so that bars stay bars
+            if NN: prev = NN[-1][-1] + (tb[0] - TT[-1][-1]) / p; base = n[0] % 4; n = n - n[0] + base + 4 * int(round((prev - base) / 4)); n = n + (4 if n[0] <= NN[-1][-1] + .4 * (tb[0] - TT[-1][-1]) / p else 0)
+            else: n = n - n[0] + n[0] % 4
+            NN.append(n); TT.append(tb)
+        m = (T + a2 > a) & (T + a2 < e); sure.append((float(np.mean(good[m]) / np.mean(rest[m])) if m.any() else 1, e - a)); shown.append(f"{a:.0f}-{e:.0f}s {b:.2f} ({r:.2f}, held {sure[-1][0]:.2f}, {'/'.join(str(x[2]) for x in runs)} by {edge_:.2f})")
     if not NN: print(s['t'], 'nothing steady'); continue
     nn, tb = np.concatenate(NN).astype(int), np.concatenate(TT); n0 = int(np.ceil(nn[0] / 4) * 4); held = sum(v * w for v, w in sure) / sum(w for _, w in sure)
     # how hard each bar hits, 0 to 9, and the drops: the bass comes in hard after a thin bar or two

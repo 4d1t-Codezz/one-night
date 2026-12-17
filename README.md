@@ -19,7 +19,7 @@ Ye and his team did not make it, approve it or take part in it. No songs, lyrics
 | ![Crossing lasers](docs/lasers.jpg) | ![Runaway at the drum machine](docs/runaway.jpg) |
 | All of the Lights | Runaway, at the drum machine |
 
-Through his eyes you see his own hands and feet: the mic in his right hand, the left one pointing, waving and pumping, the knees giving on the beat. His steps are timed to the beat of the real recording.
+Through his eyes you see his own hands and feet: the mic in his right hand, the left one pointing, waving and pumping, the knees giving on the beat. Everything he does sits on the beat of the real recording, in all 49 songs: feet, hands and nods land on it, new moves start with the bar, he dances bigger when the song gets bigger, and before a drop he gets low and then jumps so that he lands on it.
 
 ![Looking out over his own hand](docs/eyes.jpg)
 
@@ -89,7 +89,7 @@ Three.js and Vite, with no game engine. A few parts worth a look:
 - `src/show/houston.js`: the dome. The cloth is lit by four projectors, so he throws a real shadow in the Earth under him.
 - `src/core/rig.js`: light beams worked out per pixel through haze.
 - `src/show/dancer.js`: the dancing. Feet stay planted, legs and arms follow, and the camera rides on the same head.
-- `tools/find_live_beats.py`: finds the beat of each song in the recording. Only the beat times are kept, in `public/live.json`.
+- `tools/find_live_beats.py`: finds the beat, the bars, how hard each bar hits and the drops of each song in the recording, and follows songs that change speed. Only these times are kept, in `public/live.json`. `tools/check_beats.py`, `tools/onbeat.py` and `tools/drops.py` check the beats, the moves and the landings.
 - `src/core/people.js`: more than 41,000 moving people in the stands.
 - `src/show/script.js` and `data/houston.json`: the running order and what every light does when.
 - `src/audio/engine.js`: every sound effect, made in code.
