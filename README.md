@@ -19,6 +19,10 @@ Ye and his team did not make it, approve it or take part in it. No songs, lyrics
 | ![Crossing lasers](docs/lasers.jpg) | ![Runaway at the drum machine](docs/runaway.jpg) |
 | All of the Lights | Runaway, at the drum machine |
 
+Through his eyes you see his own hands and feet: the mic in his right hand, the left one pointing, waving and pumping, the knees giving on the beat. His steps are timed to the beat of the real recording.
+
+![Looking out over his own hand](docs/eyes.jpg)
+
 **The drive.** Out through backstage, into the car, and up the highway from the driver's seat.
 
 **The after.** A warehouse club in EaDo, on Halloween. Run the decks, run the lights, fire the confetti, dance.
@@ -54,7 +58,7 @@ On Windows you can double-click `Ye Live.bat` after the first build. The game op
 | L, N | Song list, next song |
 | T, M, H | Lyrics box, microphone, hide the buttons |
 
-Leave the controls alone and he moves by himself. Touch and gamepad work too.
+Leave the controls alone and he moves by himself, and the buttons fade out of the way. If the bobbing view bothers you, turn on "Steadier view when he dances" in Options. Touch and gamepad work too.
 
 ## Sound
 
@@ -74,7 +78,7 @@ Taken from sources:
 
 Estimated or made up:
 - Every size. They are worked out from how big he looks next to the dome.
-- The lights between the moments that were looked at, and most of his exact steps.
+- The lights between the moments that were looked at, and his exact steps. The moves are modelled on ones seen in the recordings, not copied step for step.
 - How he got onto the dome, and how he left. The curtain hides it.
 - The inside of the club, and that he went there at all. No source says he did.
 - The performer has no face and is not a likeness. Party guests are invented. North West's songs are named, but she is not shown.
@@ -84,6 +88,8 @@ Estimated or made up:
 Three.js and Vite, with no game engine. A few parts worth a look:
 - `src/show/houston.js`: the dome. The cloth is lit by four projectors, so he throws a real shadow in the Earth under him.
 - `src/core/rig.js`: light beams worked out per pixel through haze.
+- `src/show/dancer.js`: the dancing. Feet stay planted, legs and arms follow, and the camera rides on the same head.
+- `tools/find_live_beats.py`: finds the beat of each song in the recording. Only the beat times are kept, in `public/live.json`.
 - `src/core/people.js`: more than 41,000 moving people in the stands.
 - `src/show/script.js` and `data/houston.json`: the running order and what every light does when.
 - `src/audio/engine.js`: every sound effect, made in code.
@@ -101,7 +107,7 @@ npm test
 - The cloth dome: [The AU Review](https://www.theaureview.com/music/kanye-west-jakarta-2026-concert-review/). Guests: [Complex](https://www.complex.com/music/a/treyalston/ye-playboi-carti-north-west-houston-concert). After party listing: [Extra Chill](https://events.extrachill.com/events/ye-concert-afterparty). The club: [CultureMap Houston](https://houston.culturemap.com/news/entertainment/noto-houston-eado-nightclub).
 - Other show facts in `data/`: Wikipedia (CC BY-SA) and the pages linked in each entry.
 - Globe: NASA Blue Marble with clouds, NASA and NOAA city lights, NASA CGI Moon Kit (public domain).
-- Bodies: [MakeHuman](https://static.makehumancommunity.org/) base mesh (CC0).
+- Bodies: [MakeHuman](https://static.makehumancommunity.org/) base mesh and hands (CC0).
 - Movement: CMU Graphics Lab Motion Capture Database, created with funding from NSF EIA-0196217, BVH version by Bruce Hahne.
 - Song timing: AcousticBrainz and MusicBrainz (CC0).
 - three.js, Vite, Archivo.
