@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 h, out, js = sys.argv[1:4]; W, H = map(int, (sys.argv[4] if len(sys.argv) > 4 else '1440x860').split('x'))
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); g = b.new_page(viewport=dict(width=W, height=H)); bad = []
-    g.on('console', lambda m: bad.append(m.text[:1500]) if m.type in ('error', 'warning') else None); g.on('pageerror', lambda e: bad.append('ERR ' + str(e)[:900])); g.goto('http://127.0.0.1:5203/' + (h if '.html' in h else 'look.html#' + h))
+    g.on('console', lambda m: bad.append(m.text[:1500]) if m.type in ('error', 'warning') else None); g.on('pageerror', lambda e: bad.append('ERR ' + str(e)[:900])); g.goto('http://localhost:5203/' + (h if '.html' in h else 'look.html#' + h))
     try: g.wait_for_function('window.ready', timeout=40000)
     except Exception as e: print('not ready'); print('\n'.join(bad)[:6000]); sys.exit(1)
     for i, part in enumerate(js.split('|')): print(i, g.evaluate(part)); g.wait_for_timeout(120); g.screenshot(path=f'shots/{out}{i}.png')
