@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lit, U } from '../core/rig.js';
 import { mesh, merge, truss, FLOORFX } from './venue.js';
 import { screenMat } from './screens.js';
+import { SETS } from './sets.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), std = (c, r = 0.6, m = 0, x = {}) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...x.mat }), x);
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -45,5 +46,5 @@ function pablo({ rig, scene, desk, live }) {
   }; S.form = 'flat'; S.place(); return S;
 }
 
-export const STAGES = { 'saint-pablo': { make: pablo, round: true, outfit: 'pablo', mood: 'amber', name: 'Floating stage', homeKind: 'arena' } };
+export const STAGES = { 'saint-pablo': { make: pablo, round: true, outfit: 'pablo', mood: 'amber', name: 'Floating stage', homeKind: 'arena' }, ...SETS };
 export const isPlayable = id => !!STAGES[id];
