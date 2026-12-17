@@ -20,6 +20,8 @@ with sync_playwright() as p:
             elif k == 'wait': g.wait_for_timeout(float(v) * 1000)
             elif k == 'click': g.locator(v).first.click(timeout=5000)
             elif k == 'key': g.keyboard.press(v)
+            elif k == 'down': g.keyboard.down(v)
+            elif k == 'up': g.keyboard.up(v)
             elif k == 'until': g.wait_for_function(v, timeout=45000)
             elif k == 'files': g.set_input_files('input[type=file]', v.split(';'))
             elif k == 'shot': g.screenshot(path=f'shots/{out}-{v}.png'); print('shot', v)
