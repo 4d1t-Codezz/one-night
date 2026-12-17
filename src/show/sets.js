@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lit, U } from '../core/rig.js';
 import { mesh, truss, FLOORFX } from './venue.js';
 import { screenMat, SHOTS } from './screens.js';
+import { houston } from './houston.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (x, a = 0, b = 1) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, TAU = Math.PI * 2;
 const std = (c, r = 0.6, m = 0, x = {}) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...x.mat }), x), box = (w, h, d, m, x = 0, y = 0, z = 0) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
@@ -104,6 +105,7 @@ function throne({ rig, scene, desk, live, building }) {
 }
 
 export const SETS = {
+  houston: { make: houston, round: true, outfit: 'houston', mood: 'white', name: 'The dome', homeKind: 'reliant' },
   'globe-2026': { make: globe, round: true, outfit: 'globe', mood: 'cold', name: 'The globe', homeKind: 'stadium' },
   yeezus: { make: yeezus, round: false, outfit: 'mirror', mood: 'white', name: 'The mountain', homeKind: 'arena' },
   'watch-the-throne': { make: throne, round: false, outfit: 'black', mood: 'white', name: 'Two cubes', homeKind: 'arena' },

@@ -1,0 +1,91 @@
+// Houston, 31 October 2026: a soft air-filled dome lit by projectors in the stands, a round curtain that hides it and later hangs above it as a screen, and a ring of lamps overhead.
+// Built from fan recordings listed in data/houston.json. Sizes are worked out from how big the performer looks in them, so they are close, not exact.
+import * as THREE from 'three';
+import { lit, U, LIGHT } from '../core/rig.js';
+import { mesh, truss, FLOORFX } from './venue.js';
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (x, a = 0, b = 1) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, TAU = Math.PI * 2;
+const std = (c, r = 0.6, m = 0, x = {}) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...x.mat }), x);
+const tex = n => { const t = new THREE.TextureLoader().load(`tex/${n}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 16; return t; };
+export const DOME = { r: 16.5, h: 11.6 }; const R = (DOME.r ** 2 + DOME.h ** 2) / (2 * DOME.h), CY = DOME.h - R, TH = Math.asin(DOME.r / R);
+export const CURTAIN = { r: 17.6, h: 15.2, hang: 25.5, hungH: 12 }; const RIG = 41;
+/** what the projectors can throw: how much of each picture, and how bright */
+const GLOBES = { dark: [0, 0, 0, 0], earth: [1, 0, 0, 0], mono: [0, 1, 0, 0], moon: [0, 0, 1, 0], night: [0, 0, 0, 1] };
+export const TINT = { white: [0.93, 0.97, 1], blue: [0.42, 0.64, 1], warm: [1, 0.76, 0.46], red: [1, 0.07, 0.035], violet: [0.60, 0.56, 1] };
+
+export function houston({ rig, scene, desk, live }) {
+  const g = new THREE.Group(); scene.add(g);
+  // four projector towers in the stands, each throwing the picture across the cloth
+  const PJ = [[-44, 25, 37], [47, 26, 31], [41, 25, -45], [-46, 27, -33]].map(p => V3(...p));
+  const u = { uE: { value: tex('earthc') }, uN: { value: tex('night') }, uO: { value: tex('moon') }, uGl: { value: new THREE.Vector4() }, uSpin: { value: 0.42 }, uBr: { value: 0 }, uPj: { value: PJ }, uAir: { value: 0 }, uRot: { value: new THREE.Matrix3() } };
+  const cloth = std(0x8d8d8a, 0.82, 0, { key: 'dome26', uniforms: u, mat: { side: THREE.DoubleSide },
+    vHead: `uniform float uAir;uniform vec4 uMan;`, vs: `{vec3 wp=position;float d=distance(wp.xz,uMan.xz);float seam=abs(fract(atan(position.x,position.z)*24./6.28318)-.5)*2.;float rr=length(position.xz)/${DOME.r.toFixed(2)};transformed+=normal*(.05*sin(uAir*.9+rr*5.)*rr-.075*exp(-d*d*6.)-.02*exp(-d*d*.7)-.05*smoothstep(.93,1.,seam)*smoothstep(.15,.6,rr));}`,
+    fHead: FLOORFX + `uniform sampler2D uE,uN,uO;uniform vec4 uGl;uniform float uSpin,uBr;uniform vec3 uPj[4];uniform mat3 uRot;
+vec2 ll(vec3 d){return vec2(atan(d.z,d.x)/6.28318+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);}
+vec3 pic(sampler2D t,vec2 q,vec2 dx,vec2 dy){return textureGrad(t,q,dx,dy).rgb;}`,
+    normal: `{vec3 q=vWp*vec3(.9,.9,.9);float e=.06,h0=n3(q*.35)*1.2+n3(q*1.3)*.25;vec3 gr=vec3(n3((q+vec3(e,0,0))*.35)*1.2+n3((q+vec3(e,0,0))*1.3)*.25-h0,0.,n3((q+vec3(0,0,e))*.35)*1.2+n3((q+vec3(0,0,e))*1.3)*.25-h0)/e;normal=normalize(normal-(viewMatrix*vec4(gr*.11,0.)).xyz);}`,
+    color: `float an=atan(vOp.x,vOp.z)*24./6.28318,rr=length(vOp.xz);float sm=abs(fract(an)-.5)*2.;float ln=1.-smoothstep(.0,.018,(1.-sm)*rr*.13);float ri=min(abs(rr-4.1),abs(rr-10.4));ln=max(ln,1.-smoothstep(.0,.03,ri));ln*=smoothstep(1.2,1.4,rr);diffuseColor.rgb*=(.80+.28*n3(vWp*.7))*(1.-.38*ln);
+float gm=fract(an*1.);vec2 gq=vec2((abs(fract(an+.5)-.5))*rr*6.28318/24.,rr-3.75);float dot1=1.-smoothstep(.055,.075,length(gq));diffuseColor.rgb*=1.-.93*dot1;vec2 pl=abs(vOp.xz);float pe=max(pl.x,pl.y);diffuseColor.rgb*=1.-.35*(smoothstep(.60,.61,pe)-smoothstep(.63,.64,pe));`,
+    emissive: `if(uBr>.001){vec3 up=normalize(vOp-vec3(0.,${CY.toFixed(3)},0.));float th=acos(clamp(up.y,-1.,1.))*${(Math.PI / 2 / TH).toFixed(4)},ph=atan(up.z,up.x);vec3 d=uRot*vec3(sin(th)*cos(ph),cos(th),sin(th)*sin(ph));vec2 q=ll(d);q.x+=uSpin;vec2 a=vec2(fract(q.x),q.y),b=vec2(fract(q.x+.5)-.5,q.y);vec2 ax=dFdx(a),ay=dFdy(a),bx=dFdx(b),by=dFdy(b);if(abs(ax.x)+abs(ay.x)>abs(bx.x)+abs(by.x)){ax=bx;ay=by;}
+vec3 c=vec3(0.);if(uGl.x+uGl.y+uGl.w>.002){vec3 e=pic(uE,q,ax,ay);float cl=smoothstep(.18,.75,min(e.r,min(e.g,e.b)));vec3 col=mix(e,vec3(dot(e,vec3(.3,.5,.2))),-.45);col=max(col,0.)*vec3(.95,1.06,1.25)+vec3(.0,.012,.035);c+=uGl.x*mix(col*1.35,vec3(.9,.97,1.06)*(.35+cl),cl*.75);float l=dot(e,vec3(.45,.4,.15));float lm=smoothstep(.035,.17,l);c+=uGl.y*vec3(1.,.985,.93)*(.006+lm*lm*(.42+.9*cl));c+=uGl.w*(col*.10+pow(pic(uN,q,ax,ay),vec3(1.3))*vec3(2.4,1.7,.9));}
+if(uGl.z>.002){vec3 m=pic(uO,q,ax,ay);c+=uGl.z*pow(m,vec3(1.5))*vec3(1.35,1.22,.98);}
+// each projector covers the side it can see; the performer throws a shadow in every one of them
+float li=0.;vec3 nw=normalize(cross(dFdx(vWp),dFdy(vWp)));nw*=sign(nw.y+.0001);for(int i=0;i<4;i++){vec3 l=uPj[i]-vWp;float dl=length(l);l/=dl;float w=smoothstep(-.02,.5,dot(up,l));li+=w*blocked(vWp+up*.03,uPj[i]);}li=min(1.15,li*.62);
+vec2 sc=vec2(q.x*4096.,q.y*2048.);float nr=1.-smoothstep(.04,.22,fwidth(sc.y)*.25);float px=.93+.12*(step(.12,fract(sc.x*2.))*step(.12,fract(sc.y*2.)));totalEmissiveRadiance+=c*li*uBr*mix(1.,px,nr)*(1.-.22*ln)*(1.-.75*dot1)*(.86+.28*n3(vWp*.55));}` });
+  const N1 = 168, N2 = 60, pos = [], uv = [], nor = [], ix = []; for (let j = 0; j <= N2; j++) { const th = Math.pow(j / N2, 1.25) * TH; for (let i = 0; i <= N1; i++) { const a = i / N1 * TAU, s = Math.sin(th), c = Math.cos(th); pos.push(Math.sin(a) * s * R, CY + c * R, Math.cos(a) * s * R); nor.push(Math.sin(a) * s, c, Math.cos(a) * s); uv.push(i / N1, j / N2); } } for (let j = 0; j < N2; j++) for (let i = 0; i < N1; i++) { const a = j * (N1 + 1) + i, b = a + N1 + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dg.setIndex(ix); const dome = new THREE.Mesh(dg, cloth); dome.frustumCulled = false; g.add(dome);
+  // the black apron round it, with low speakers and lamps
+  const black = std(0x0b0b0c, 0.6, 0.2), steel = std(0x1a1a1c, 0.45, 0.7); const apron = mesh(new THREE.RingGeometry(DOME.r - 0.2, 25.5, 120, 1).rotateX(-Math.PI / 2), black, 0, 0.35, 0), lip = mesh(new THREE.CylinderGeometry(25.5, 25.5, 0.35, 120, 1, true), black, 0, 0.175, 0); g.add(apron, lip, mesh(new THREE.TorusGeometry(DOME.r + 0.15, 0.16, 8, 160).rotateX(Math.PI / 2), black, 0, 0.45, 0));
+  const spk = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.9, 0.9), black, 16), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = V3(1, 1, 1); for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU; M.compose(V3(Math.sin(a) * 18.2, 0.75, Math.cos(a) * 18.2), Q.setFromEuler(E.set(0, a, 0)), one); spk.setMatrixAt(i, M); } g.add(spk);
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(26.4, 26.4, 1.15, 160, 1, true), std(0x0d0d0e, 0.8, 0.3, { mat: { side: THREE.DoubleSide } })); rail.position.y = 0.58; g.add(rail, mesh(new THREE.TorusGeometry(26.4, 0.04, 6, 160).rotateX(Math.PI / 2), steel, 0, 1.17, 0));
+
+  // the curtain. White outside, black inside; his live picture is thrown on the outside once it hangs
+  const cu = { uL: { value: live }, uFeed: { value: 0 }, uGlow: { value: 0 } };
+  const curM = std(0xb9b7b2, 0.9, 0, { key: 'curt', uniforms: cu, mat: { side: THREE.DoubleSide }, fHead: FLOORFX + 'uniform sampler2D uL;uniform float uFeed,uGlow;varying vec2 vC;', vHead: 'varying vec2 vC;uniform float uT;', vs: 'vC=uv;transformed.xz*=1.+.004*sin(uv.x*6.28318*46.+sin(uv.y*3.)*.6)+.0035*sin(uv.x*6.28318*7.+uT*.5)*(1.-uv.y);',
+    color: 'if(!gl_FrontFacing)diffuseColor.rgb=vec3(.012);else diffuseColor.rgb*=.86+.14*sin(vC.x*6.28318*46.);', emissive: 'if(gl_FrontFacing){float f=.82+.18*sin(vC.x*6.28318*46.);totalEmissiveRadiance+=vec3(.95,.97,1.)*uGlow*f*(.35+.65*smoothstep(1.,.0,vC.y));if(uFeed>.002){vec2 q=vec2(fract(vC.x*4.),vC.y);float fr=smoothstep(0.,.04,q.x)*smoothstep(1.,.96,q.x);vec2 s=vec2((q.x-.5)*1.35+.5,q.y*.64+.30);vec3 l=texture2D(uL,s).rgb;float k=dot(l,vec3(.3,.55,.15));k=pow(clamp(k*2.6,0.,1.),.85);totalEmissiveRadiance+=vec3(1.,.99,.95)*(k*.95+.05)*fr*f*uFeed;}}' });
+  const curG = new THREE.CylinderGeometry(CURTAIN.r, CURTAIN.r, 1, 240, 12, true).translate(0, 0.5, 0), cur = new THREE.Mesh(curG, curM); cur.frustumCulled = false; const hoopT = mesh(new THREE.TorusGeometry(CURTAIN.r, 0.13, 8, 160).rotateX(Math.PI / 2), black), hoopB = hoopT.clone(); g.add(cur, hoopT, hoopB);
+
+  // the round light rig in the roof: rings of truss with lamps
+  const roof = new THREE.Group(); g.add(roof); for (const r of [3.4, 12, 25]) roof.add(mesh(new THREE.TorusGeometry(r, 0.16, 6, 90).rotateX(Math.PI / 2), steel, 0, RIG, 0), mesh(new THREE.TorusGeometry(r, 0.16, 6, 90).rotateX(Math.PI / 2), steel, 0, RIG + 1.1, 0)); for (let i = 0; i < 12; i++) { const t = truss(25, 0.8, 0x141416); t.rotation.y = i / 12 * TAU; t.position.set(Math.cos(i / 12 * TAU) * 12.5, RIG + 0.5, -Math.sin(i / 12 * TAU) * 12.5); roof.add(t); }
+  const ringLit = new THREE.MeshBasicMaterial({ color: 0 }), ringG = [3.4, 12].map(r => { const m = mesh(new THREE.TorusGeometry(r, 0.32, 8, 120).rotateX(Math.PI / 2), ringLit.clone(), 0, RIG - 0.15, 0); roof.add(m); return m; });
+  const lamp = (n, o) => Array.from({ length: n }, () => rig.add({ soft: 0.45, r0: 0.16, ...o }));
+  const top = lamp(40, { angle: 0.011, len: 60, k: 0 }), low = lamp(36, { angle: 0.03, len: 60, k: 0 }), cross = lamp(16, { angle: 0.006, len: 150, k: 0, r0: 0.09 });
+  const proj = PJ.map((p, i) => { const l = rig.add({ angle: 0.235, len: p.length() + 2, k: 0, r0: 0.3, soft: 0.4, beam: 1 }); l.p.copy(p); l.aim(p.x * 0.10, 7, p.z * 0.10); return l; });
+  const core = rig.add({ light: true, shadow: false, angle: 0.42, len: 40, range: 150, r0: 0.5, soft: 0.55, k: 0, beam: 0.16, lightK: 9 }); core.p.set(0, RIG, 0); core.d.set(0, -1, 0);
+  const heads = (list, s) => { const c = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17 * s, 10, 8), new THREE.MeshBasicMaterial(), list.length), k = new THREE.Color(); c.frustumCulled = false; g.add(c); return () => { list.forEach((l, i) => { M.compose(l.p, Q.identity(), one); c.setMatrixAt(i, M); c.setColorAt(i, k.copy(l.c).multiplyScalar(0.03 + 7 * Math.min(1.6, l.k))); }); c.instanceMatrix.needsUpdate = true; c.instanceColor.needsUpdate = true; }; }, hs = [heads(top, 1.2), heads(low, 1.4), heads(cross, 1.2), heads(proj, 2.4)];
+  // follow spots: two clean white ones from the stands
+  const fs = [[-52, 31, 12, 1], [38, 33, 46, 0.7]].map(([x, y, z, k]) => { const d = Math.hypot(x, y - 12, z), l = rig.add({ light: true, shadow: true, angle: 1.7 / d, len: d + 3, range: d * 3, k: 7 * k, lightK: 0.17 * (1 + d * d * 0.012) / 2.2, beam: 0.018, soft: 0.35, r0: 0.25 }); l.p.set(x, y, z); return l; }); desk.group('key', fs, { col: 'key', fixed: true });
+  const wash = Array.from({ length: 5 }, (_, i) => { const a = (i + 0.5) / 5 * TAU, l = rig.add({ light: true, beam: 0, angle: 0.75, range: 160, k: 0, lightK: 34, soft: 0.95 }); l.p.set(Math.sin(a) * 18, RIG + 2, Math.cos(a) * 20); l.aim(Math.sin(a) * 46, 4, Math.cos(a) * 56); return l; });
+  const glow = rig.add({ point: true, light: true, beam: 0, range: 62, lightK: 4.2, k: 0 }), foot = rig.add({ point: true, light: true, beam: 0, range: 7, lightK: 0.5, k: 0 }); glow.p.set(0, 9, 0);
+  // the safety line he wears, clipped to the middle
+  const tm = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 2 * 3), 3)).setIndex(Array.from({ length: 13 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()), new THREE.MeshBasicMaterial({ color: 0x191817, side: THREE.DoubleSide })); tm.frustumCulled = false; g.add(tm);
+  const height = (x, z) => CY + Math.sqrt(Math.max(0, R * R - x * x - z * z)), p = V3(), e0 = V3(0, DOME.h + 0.04, 0), rot = new THREE.Matrix4(), e3 = new THREE.Euler(), tc = new THREE.Color(), want = { gl: V3(), b: 'none', t: 'white', smoke: 0 }, gT = new THREE.Vector4(); const now = { beams: 'none', k: 0, tint: new THREE.Color(1, 1, 1) }; let next = 'none', spin = 1, bri = 1;
+  /** where each lamp sits and points for every look */
+  const aimAll = (b, t, beat) => {
+    const set = (l, r, a, y, r2, y2, k, ang, len) => { l.p.set(Math.sin(a) * r, y, Math.cos(a) * r); l.d.set(Math.sin(a) * r2 - l.p.x, y2 - y, Math.cos(a) * r2 - l.p.z).normalize(); l.kk = k; l.angle = ang; l.len = len; };
+    top.forEach((l, i) => { const a = (i + 0.5) / top.length * TAU; l.kk = 0; if (b === 'cone') set(l, 2.6, a, RIG, 21.5, 0, 1.2, 0.05, 48); else if (b === 'rods') set(l, 12, a, RIG, 25, 0, 5.2, 0.008, 47); else if (b === 'cage') set(l, 25, a, RIG, 25, 0, 5.6, 0.009, 43); else if (b === 'spokes') set(l, 12, a + t * 0.05, RIG, 70, RIG + 6 + 5 * Math.sin(beat * 0.39 + i), 3.2, 0.026, 80); else if (b === 'bars') set(l, 25, a, RIG, 25, 12, i % 10 < 2 ? 9 : 0, 0.016, 30); });
+    low.forEach((l, i) => { const a = (i + 0.5) / low.length * TAU; l.kk = 0; if (b === 'skirt') set(l, 19.4, a, 1, 30, 34, 3.2, 0.034, 46); else if (b === 'up') set(l, 19.4, a, 1, 25 + 5 * Math.sin(beat * 0.2 + i), 30, 1.25, 0.10, 44); else if (b === 'fan') { const s = (i / (low.length - 1) - 0.5) * 2; set(l, 19.4, a, 1, 46 + 10 * Math.sin(beat * 0.196 + s), 40, 3.6, 0.03, 80); } });
+    cross.forEach((l, i) => { l.kk = 0; if (b !== 'cross') return; const s = i < 8 ? 1 : -1, j = i % 8, y = 27 + j * 1.2; l.p.set(-s * 66, y, -40 + j * 10); const w = Math.sin(beat * 0.196 + (s > 0 ? 0 : 2)) * 18; l.d.set(s * 66 - l.p.x, 15 + j * 1.5 - y, 34 - j * 9 + w - l.p.z).normalize(); l.kk = 4.2; l.angle = 0.006; l.len = 150; });
+  };
+  const S = {
+    name: 'houston', round: true, imag: true, hole: (x, z) => Math.hypot(x, z) < 27.2, home: V3(0, DOME.h, 0.15), height, hall: { r: 46, y: 19, far: 60 }, crowdDist: 33, crowdR: 31, label: 'The globe', noFloor: false, screens: [cur],
+    limit(v) { const d = Math.hypot(v.x, v.z); if (d > 4.6) { v.x *= 4.6 / d; v.z *= 4.6 / d; } }, toWorld: (v, o = V3()) => o.copy(v), focus: () => [0, 0],
+    curtain: { y: 0, h: CURTAIN.h, to: 'up', feed: 0, glow: 0 }, seen: want,
+    /** a new look: globe picture, beams, tint, smoke */
+    setLook(gl, b, t, smoke) { S.gl = gl; next = b; S.tint = t; S.smoke = smoke; },
+    gl: 'dark', tint: 'white', smoke: 0.2,
+    update(dt, t, c) {
+      const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k)), q = GLOBES[S.gl] || GLOBES.dark, D = 1 - desk.dark; u.uGl.value.lerp(gT.set(...q), 1 - Math.exp(-dt * 3.2)); bri = ease(bri, S.gl === 'dark' ? 0 : 1, 4); u.uBr.value = bri * D * (0.34 + 0.05 * c.pulse); spin = ease(spin, S.fast ? 4.5 : 1, 0.9); u.uSpin.value -= dt * 0.0052 * spin; u.uAir.value = t; e3.set(1.35, 0, 0.3); u.uRot.value.setFromMatrix4(rot.makeRotationFromEuler(e3));
+      if (now.beams !== next) { now.k = Math.max(0, now.k - dt * 3.2); if (now.k <= 0) now.beams = next; } else now.k = Math.min(1, now.k + dt * 2.2); aimAll(now.beams, t, c.beat); now.tint.lerp(tc.setRGB(...(TINT[S.tint] || TINT.white)), 1 - Math.exp(-dt * 3)); const hit = desk.hit, st = desk.strobe > 0 ? (desk.soft ? 0.75 + 0.25 * Math.sin(t * 8) : (t * 11) % 1 < 0.32 ? 2.2 : 0.05) : 1, K = now.k * D * desk.master * st * (0.72 + 0.38 * c.pulse);
+      for (const l of [...top, ...low, ...cross]) { l.k = (l.kk || 0) * K; l.c.copy(now.tint).lerp(tc.setRGB(1, 1, 1), hit * 0.6); } const inR = now.beams === 'cone' || now.beams === 'rods'; ringG[0].material.color.copy(now.tint).multiplyScalar(now.beams === 'cone' ? 7 * K : 0.004); ringG[1].material.color.copy(now.tint).multiplyScalar(inR && now.beams === 'rods' ? 5 * K : 0.004);
+      const pc = S.gl === 'earth' ? [0.45, 0.68, 1] : S.gl === 'moon' ? [1, 0.93, 0.8] : S.gl === 'night' ? [0.5, 0.6, 0.9] : [0.9, 0.96, 1]; proj.forEach((l, i) => { l.c.setRGB(...pc); l.k = bri * D * [0.85, 0.42, 0.3, 0.5][i]; });
+      core.c.copy(now.tint); core.k = K * ({ cone: 1.1, rods: 0.35, cage: 0.22, bars: 0.4 }[now.beams] || 0) + hit * 0.8; core.beam = now.beams === 'cone' ? 0.16 : 0; glow.c.setRGB(...pc); glow.k = bri * D * 0.9; foot.c.copy(glow.c); foot.k = bri * D * 0.8; if (c.man) foot.p.set(c.man.x * 0.9, height(c.man.x, c.man.z) - 0.5, c.man.z * 0.9);
+      const wk = ({ none: 0.10, up: 0.65, cross: 0.6, spokes: 0.4, fan: 0.5, skirt: 0.35, cone: 0.18, rods: 0.14, cage: 0.16, bars: 0.2 }[now.beams] || 0.1) * now.k; wash.forEach(l => { l.c.copy(now.tint); l.k = (0.035 + wk * (0.6 + 0.6 * c.pulse) * st + hit * 1.6 + (S.house || 0)) * D * Math.max(0.2, desk.master); }); hs.forEach(f => f());
+      // curtain: 'up' hides the dome, 'down' is gone into the floor, 'hang' is the screen above
+      const C = S.curtain; cur.position.y = C.y; cur.scale.y = C.h; hoopT.position.y = C.y + C.h; hoopB.position.y = Math.max(0.2, C.y); const shown = C.y + C.h > 0.4; cur.visible = hoopT.visible = hoopB.visible = shown; S.feed = C.feed; cu.uFeed.value = C.feed * D; cu.uGlow.value = C.glow * D; S.imag = C.feed > 0.01;
+      if (c.waist) { const a = tm.geometry.attributes.position, b = c.waist; for (let i = 0; i < 14; i++) { const k = i / 13; p.lerpVectors(b, e0, k); p.y = Math.max(p.y - Math.sin(k * Math.PI) * 0.9, height(p.x, p.z) + 0.02); a.setXYZ(i * 2, p.x - 0.008, p.y, p.z); a.setXYZ(i * 2 + 1, p.x + 0.008, p.y + 0.004, p.z); } a.needsUpdate = true; }
+    },
+    pyro: { flames: Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return [Math.sin(a) * 22, 0.5, Math.cos(a) * 22]; }), jets: Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) / 12 * TAU; return [Math.sin(a) * 20.5, 0.5, Math.cos(a) * 20.5]; }), shells: Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU; return [Math.sin(a) * 26, Math.cos(a) * 26]; }), shellH: [24, 33], shellSize: 0.6, gerbs: Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [Math.sin(a) * 18.6, 0.6, Math.cos(a) * 18.6]; }), confetti: [], fog: [[0, 0.5, 0, 25, 60], [0, 8, 0, 14, 22, 0.35]] },
+    lasers: [], laserOut: true,
+  }; return S;
+}
