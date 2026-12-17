@@ -30,7 +30,7 @@ class RealNight {
   resume() { this.tube.play(); this.playing = true; } pause() { this.tube.pause(); this.playing = false; }
   get running() { return this.tube.playing; }
   /** the beat at a second of the recording. Between two marks it runs evenly; before the first and after the last it carries on at the song's tempo */
-  beatAt(t) { const a = this.map.a, n = a.length; let i = 0; while (i < n - 2 && a[i + 1][0] <= t) i++; const p = a[i], q = a[Math.min(n - 1, i + 1)], k = this.bpm / 60; if (t < p[0] || q === p) return p[1] + (t - p[0]) * k; if (t > q[0]) return q[1] + (t - q[0]) * k; return p[1] + (t - p[0]) / (q[0] - p[0]) * (q[1] - p[1]); }
+  beatAt(t) { const a = this.map.a, n = a.length; let i = 0; while (i < n - 2 && a[i + 1][0] <= t) i++; const p = a[i], q = a[Math.min(n - 1, i + 1)]; if (q !== p) { const r = (q[1] - p[1]) / (q[0] - p[0]) * 60; if (r > 50 && r < 145) this.bpm = r; } /* some songs change speed halfway */ const k = this.bpm / 60; if (t < p[0] || q === p) return p[1] + (t - p[0]) * k; if (t > q[0]) return q[1] + (t - q[0]) * k; return p[1] + (t - p[0]) / (q[0] - p[0]) * (q[1] - p[1]); }
   /** how hard the bar at this beat hits, 0 to 1, and how many beats to the next drop */
   level(n = this.beat) { const m = this.map; if (!m?.l) return undefined; const i = clamp(Math.floor((n - m.f) / 4), 0, m.l.length - 1); return +m.l[i] / 9; }
   toDrop() { const x = this.map?.x; if (!x) return Infinity; for (const n of x) if (n > this.beat) return n - this.beat; return Infinity; }
@@ -79,7 +79,7 @@ export class Night {
   start() {
     const x = this.seg = this.list[this.nx], a = this.app; this.rest = 0; this.i = this.nx; this.phase = 'song'; this.late = 0; this.seen = -1; this.held = null; this.el.song.textContent = x.name; this.el.sub.textContent = x.guest ? `with ${x.guest}` : ''; this.w.desk.darkTo = 0; this.w.desk.master = 1; this.w.desk.keyK = x.open ? 0 : 1; this.gone = false; this.words.load(this.music.lyrics ? 0 : numbers()[x.t] || 0); this.wordsUp();
     this.curtainFor(x); this.w.style = x.style; this.mpcTo = x.t === 'Runaway' ? 1 : 0; if (this.mpcTo) { this.w.face = 0; this.w.local.set(0, DOME.h, 0); } this.st.faceNow = this.mpcTo ? 0 : null; this.palTo = x.guest === 'Playboi Carti' ? 1 : 0; if (x.guest && x.guest !== this.lastGuest) this.say(x.guest, 'comes out', 3.4); this.lastGuest = x.guest; this.music.vol = a.set.vol; this.music.setVol?.(a.set.vol);
-    if (this.music.kind === 'out') this.outside(a.song(x.t)); else this.music.play(); if (x.open) { this.w.fire('smoke'); this.say('Houston', 'Halloween night, 2026', 4.5); this.tip(a.input.touch ? 'Drag to look around. The curtain is about to fall.' : 'Click the picture to look around with the mouse. The curtain is about to fall.', 16); } else if (this.i === 0) this.tip(a.input.touch ? 'Drag to look around.' : 'Click the picture to look around with the mouse. Esc gives it back.', 9);
+    if (this.music.kind === 'out') this.outside(a.song(x.t)); else this.music.play(); if (x.open) { this.w.fire('smoke'); this.say('Houston', 'Halloween night, 2026', 4.5); this.tip(a.input.touch ? 'Drag to look around. The curtain is about to fall.' : 'Click the picture to look around with the mouse. The curtain is about to fall.', 16); } else if (this.i === 0) this.tip(a.input.touch ? 'Drag to look around.' : 'Click the picture to look around with the mouse. Esc gives it back.', 9); else if (this.real) this.tip('');
   }
   outside(s) { const a = this.app; this.el.out = h('div.out2', h('b', `Play ${s.show} in Spotify`), h('div', h('button', { onclick: () => a.spotify(s, true) }, 'Open Spotify'), h('button', { onclick: () => { a.music.play(); this.el.out?.remove(); } }, 'It just started'))); this.ui.append(this.el.out); }
   next() { if (this.phase !== 'song') return; this.music.pause(); this.over(); }
@@ -103,7 +103,7 @@ export class Night {
   /** a drop in the song: low the bar before, then he jumps so that he lands right on it */
   drop(S) {
     const k = S.toDrop(), per = 60 / this.bpm, D = this.w.dancer; if (this.seg.style === 'desk' || this.w.frozen || k === Infinity) return; const id = this.seg.t + Math.round(S.beat + k); if (this.dropped === id) return;
-    if (k * per < JUMP && k * per > JUMP - 0.12) { this.dropped = id; if (this.energy > 0.5) D.jump(); const from = Math.round(this.beat + k); D.say(['bounce', 'pump', 'hype', 8]); D.phrase.from = from; D.phrase.till = from + 8; this.w.desk.hit = 1; } else if (k < 4 && this.lowFor !== id) { this.lowFor = id; D.say(['low', 'chop', 'mouth', 4]); D.phrase.from = Math.round(this.beat + k) - 4; D.phrase.till = D.phrase.from + 4; }
+    if (k * per < JUMP && k * per > JUMP - 0.12) { this.dropped = id; if (this.energy > 0.4) D.jump(); const from = Math.round(this.beat + k); D.say(['bounce', 'pump', 'hype', 8]); D.phrase.from = from; D.phrase.till = from + 8; this.w.desk.hit = 1; } else if (k < 4 && this.lowFor !== id) { this.lowFor = id; D.say(['low', 'chop', 'mouth', 4]); D.phrase.from = Math.round(this.beat + k) - 4; D.phrase.till = D.phrase.from + 4; }
   }
   // ---- others on the dome
   friend() { const g = this.pal = new Guest('mCoat', { skin: 0x3a2318, top: 0x5c0a08, legs: 0x0a0a0c, hair: 0x120d0b, shoe: 0x0a0a0a, sole: 0x111111 }); g.group.visible = false; this.w.scene.add(g.group); this.palK = 0; this.palTo = 0; }

@@ -1,46 +1,107 @@
-# Beat times of the Houston recording. Input: how strong the bass and treble were, about 23 times a second, noted while the recording played in YouTube's player (no sound is kept). Output: public/live.json. usage: find_live_beats.py readings…
-import json, sys, glob, re, numpy as np
-rows = []
-for f in sys.argv[1:]:
-    s = open(f, encoding='utf8').read(); m = re.search(r'"?\s*([0-9a-z]{2000,})', s); s = m.group(1); i = 0; c = 0
-    while i + 5 <= len(s):
-        if s[i] == 'z': c = int(s[i + 1:i + 5], 36); i += 5
-        else: c += int(s[i], 36); i += 1
-        if i + 4 > len(s): break
-        rows.append((c / 100, (int(s[i:i + 2], 36) / 8) ** 2, (int(s[i + 2:i + 4], 36) / 8) ** 2)); i += 4
-A = np.array(sorted(set(rows))); H = json.load(open('data/houston.json', encoding='utf8'))['songs']; S = {s['t']: s for s in json.load(open('public/songs.json', encoding='utf8'))['songs']}; LAT = float(json.load(open('raw/live/latency.json'))['sec']) if glob.glob('raw/live/latency.json') else 0.0
-# rough tempos, only used as a starting point; the recording decides
-HINT = {'Niggas in Paris': 70, 'Mercy': 70, 'Black Skinhead': 130, 'Power': 77, 'Bound 2': 75, 'Fade': 115, 'Carnival': 74, 'Father': 75, 'King': 72}
-FS = 50; out = {}
-def env(t0, t1):
-    q = A[(A[:, 0] >= t0 - .2) & (A[:, 0] <= t1 + .2)]
-    if len(q) < (t1 - t0) * 12: return None
-    g = np.arange(t0, t1, 1 / FS); e = 0
-    for k, w in ((1, 1.0), (2, .6)):
-        x = np.log1p(np.interp(g, q[:, 0], q[:, k])); d = np.maximum(0, np.gradient(x)); d = d / (np.convolve(d, np.ones(FS * 4) / (FS * 4), 'same') + 1e-6); e = e + w * np.minimum(d, 6)
-    return np.convolve(e, [.25, .5, .25], 'same')
-def comb(e, per, ph):
-    i = np.arange(ph, len(e) / FS - .05, per) * FS; return np.interp(i, np.arange(len(e)), e)
-def score(e, per, n=24):
-    best = (-9, 0); m = e.mean()
-    for p in np.arange(n) / n * per: v = comb(e, per, p); o = comb(e, per, p + per / 2 if p + per / 2 < per else p - per / 2); s = v.mean() / m + .25 * (v.mean() - o.mean()) / m; best = max(best, (s, p))
-    return best
+# The beat of the Houston recording, song by song: where every beat falls, which one starts the bar, how hard each bar hits, and where the drops are.
+# Input: how strong four ranges of sound were (kick, low middle, middle, snare and hats), about 47 times a second, noted while the recording played in YouTube's player. No sound is kept.
+# Output: public/live.json. usage: find_live_beats.py [song …]   (with song names: only shows the working, writes nothing)
+import json, sys, numpy as np
+D = np.load('raw/live/four.npy'); D = D[np.argsort(D[:, 0])]
+H = json.load(open('data/houston.json', encoding='utf8'))['songs']; S = {s['t']: s for s in json.load(open('public/songs.json', encoding='utf8'))['songs']}
+# Tempo of the released song, where the song list has none or a wrong one. Only a nudge: the recording has to agree.
+HINT = {'Niggas in Paris': 70, 'Mercy': 70, 'Black Skinhead': 130, 'Power': 77, 'Bound 2': 74.5, 'Fade': 115, 'Carnival': 74, 'Runaway': 85, 'Timeless': 120, 'Fein': 74, 'Come to Life': None, 'Ghost Town': None}
+FS = 100; SHIFT = 0.018   # seconds the readings sit behind the sound: the same 30 seconds noted at normal and at four times the speed differ by 12 ms, so 16, and a little for the rise of each hit
+only = sys.argv[1:]
+
+def grid(t0, t1):
+    q = D[(D[:, 0] >= t0 - .3) & (D[:, 0] <= t1 + .3)]
+    if len(q) < 400: return None
+    g = np.arange(t0, t1, 1 / FS); X = np.stack([np.interp(g, q[:, 0], q[:, k]) for k in range(1, 5)]); gap = np.interp(g, q[1:, 0], np.diff(q[:, 0])) > .25
+    return g, X, gap
+def onsets(X, gap):
+    O = []
+    for x in X:
+        y = np.log1p(x / (np.percentile(x, 60) + 1e-6) * 4); y = np.convolve(y, np.hanning(5) / np.hanning(5).sum(), 'same'); d = np.maximum(0, np.roll(y, -1) - np.roll(y, 1)); d[gap] = 0; d[:3] = d[-3:] = 0
+        m = np.convolve(d, np.ones(FS * 3) / (FS * 3), 'same'); O.append(np.minimum(np.maximum(0, d - m) / (d.std() + 1e-9), 5))
+    return np.array(O)
+def acf(o, n):
+    o = o - o.mean(); F = np.fft.rfft(o, 2 * len(o)); a = np.fft.irfft(F * np.conj(F))[:n]; return a / (a[0] + 1e-9) * len(o) / np.maximum(1, len(o) - np.arange(n))
+def at(a, lag): return np.interp(lag, np.arange(len(a)), a)
+B = 62 * 1.0015 ** np.arange(515)          # every tempo tried, 62 to 134
+def scores(O, hint=None):
+    n = min(FS * 14, int(O.shape[1] * .7)); A = sum(w * acf(o, n) for w, o in zip((1, .5, .6, .9), O)) / 3; P = 60 / B * FS; L = np.arange(n)
+    get = lambda k: np.where(P * k < n - 2, np.interp(P * k, L, A), 0); cnt = lambda ks: np.maximum(1, sum((P * k < n - 2) * 1 for k in ks)); mean = lambda ks: sum(get(k) for k in ks) / cnt(ks)
+    # a beat, two beats and above all the bar (four beats) and whole bars have to repeat; three and five beats should not
+    s = .6 * get(1) + .8 * get(2) + 1.3 * get(4) + 1.2 * mean((8, 12, 16)) - .5 * mean((3, 5)) - .25 * mean((.75, 1.25, 1.5, 2.5, 3.5, 5, 7)); s = s * np.exp(-.5 * (np.log2(B / 92) / .9) ** 2)
+    return s + (.12 * np.exp(-.5 * ((B / hint - 1) / .02) ** 2) if hint else 0)
+def stretches(O, hint):
+    """[start, end, tempo] of each part of the song: he often slows a song down or runs one into another"""
+    W, HOP = 20, 4; dur = O.shape[1] / FS; T = np.arange(0, max(1, dur - W), HOP); R = np.array([scores(O[:, int(t * FS):int((t + W) * FS)], hint) for t in T]); n = len(B); S_ = R[0].copy(); back = []
+    for r in R[1:]:
+        best = S_.max() - 1.3; j = np.full(n, int(S_.argmax())); M = np.full(n, best)
+        for d in range(-4, 5):
+            q = np.roll(S_, d) - .012 * abs(d); q[:max(0, d)] = -9; q[n + min(0, d):] = -9; m = q > M; M[m] = q[m]; j[m] = np.arange(n)[m] - d
+        back.append(j); S_ = M + r
+    p = [int(S_.argmax())]
+    for j in back[::-1]: p.append(int(j[p[-1]]))
+    p = p[::-1]; cut = [0] + [i for i in range(1, len(p)) if abs(p[i] - p[i - 1]) > 6] + [len(p)]; out = []
+    for x, y in zip(cut, cut[1:]): out.append([0 if x == 0 else T[x] + W / 2 - 2, dur if y == len(p) else T[y] + W / 2 - 2, float(B[int(np.median(p[x:y]))]), float(np.median(R[np.arange(x, y), p[x:y]]))])
+    return out
+def follow(o, b, t0):
+    """the beat's place all through the song: the best steady path, which may bend a little, or jump at a cut if the music insists"""
+    N = 48; p = 60 / b; W, HOP = 8.0, 1.0; T = np.arange(0, len(o) / FS - W, HOP); L = []; ph = np.arange(N) / N
+    for a in T:
+        w = o[int(a * FS):int((a + W) * FS)]; m = w.mean() + 1e-6; k0 = np.ceil(a / p); row = []
+        for f in ph: i = (np.arange(k0, (a + W) / p - 1) + f) * p - a; row.append(np.interp(i * FS, np.arange(len(w)), w).mean() / m)
+        L.append(row)
+    L = np.array(L); d = np.abs(np.arange(N)[:, None] - np.arange(N)[None]); d = np.minimum(d, N - d); cost = np.minimum(d * .55, 18.0); S_ = L[0]; back = []
+    for row in L[1:]: M = S_[None] - cost; j = M.argmax(1); back.append(j); S_ = M.max(1) + row
+    path = [int(S_.argmax())]
+    for j in back[::-1]: path.append(int(j[path[-1]]))
+    path = np.array(path[::-1]); un = np.unwrap(path / N * 2 * np.pi) / (2 * np.pi); good = L[np.arange(len(L)), path]; rest = np.median(L, 1); sm = np.convolve(np.pad(un, 2, 'edge'), np.ones(5) / 5, 'valid'); jump = np.abs(np.diff(un)).max() if len(un) > 1 else 0
+    return T + W / 2, sm if jump < .12 else un, good, rest, p
+
+out = {}
+def settle(o, b):
+    """the exact tempo: the one whose beats stay together longest"""
+    def go(b): T, u, good, rest, p = follow(o, b, 0); return (float(np.median((u[6:] - u[:-6]) / (T[6:] - T[:-6]))) if len(T) > 8 else 0), good, rest, T, u, p
+    for _ in range(3): k, good, rest, T, u, p = go(b); b = b / (1 + k * p) if abs(k * p) < .02 else b
+    return (b,) + go(b)
 for s in H:
-    t0, t1 = s['at'] + (2 if s['at'] else 0), s['at'] + s['sec'] - 1; have = A[(A[:, 0] >= t0) & (A[:, 0] <= t1)]
-    if len(have) < 400: continue
-    # the longest stretch listened to without a gap
-    g = np.split(have[:, 0], np.nonzero(np.diff(have[:, 0]) > 1.5)[0] + 1); g = max(g, key=len); t0, t1 = g[0], g[-1]; e = env(t0, t1)
-    if e is None or t1 - t0 < 16: continue
-    base = S[s['t']].get('bpm') or HINT.get(s['t']); cand = np.arange(62, 150, .25) if not base else np.arange(base * .965, base * 1.035, .05)
-    r = sorted(((score(e, 60 / b)[0] * (np.exp(-.5 * (np.log2(b / 92) / .55) ** 2) if not base else 1), b) for b in cand), reverse=True); bpm = r[0][1]
-    if base and r[0][0] / max(score(e, 60 / b)[0] for b in (bpm * 1.07, bpm * .93)) < 1.12: r = sorted(((score(e, 60 / b)[0], b) for b in np.arange(62, 150, .25)), reverse=True); bpm = r[0][1]
-    fine = max((score(e, 60 / b, 40) + (b,) for b in np.arange(bpm - .3, bpm + .3, .01))); sc, ph, bpm = fine; per = 60 / bpm
-    # follow the beat through the song: where it sits in each 12 s stretch, allowing small moves only
-    anchors = []; W = 12; prev = ph; k = 0
-    for a in np.arange(0, t1 - t0 - W, 4):
-        w = e[int(a * FS):int((a + W) * FS)]; loc = (prev - a) % per; best = max((comb(w, per, (loc + d) % per).mean() / (w.mean() + 1e-9) - abs(d) / per * .9, d) for d in np.arange(-.12, .121, .01)); prev = prev + best[1] * .5; n = round((a + W / 2 - prev) / per); anchors.append((round(t0 + prev + n * per, 3), n))
-    # second best tempo family, as a check on how sure this is
-    rival = max(score(e, 60 / b)[0] for b in (bpm * 1.07, bpm * .93, bpm * 1.13, bpm * .88)); sure = round(float(sc / rival), 2); out[s['t']] = dict(bpm=round(float(bpm), 2), sure=sure, a=anchors, odd=bool(base and abs(bpm / base - 1) > .05)); print(f"{s['t']:28} known {base or '-':>6}  found {bpm:6.2f}  strength {sc:4.2f}  sure {sure:4.2f}  heard {t0 - s['at']:.0f} to {t1 - s['at']:.0f}")
-# one clock for each song: [time, beat] pairs; times are seconds into the recording
-J = {k: dict(bpm=v['bpm'], a=[[round(t - LAT, 2), n] for t, n in v['a'][::2]]) for k, v in out.items() if v['sure'] >= 1.12 and not v['odd']}  # a tempo far from the known one is more likely a miscount than a new arrangement
-json.dump(J, open('public/live.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(J), 'kept of', len(out))
+    if only and s['t'] not in only: continue
+    t0, t1 = s['at'] + (1 if s['at'] else 0), s['at'] + s['sec'] - .5; q = grid(t0, t1)
+    if q is None: print(s['t'], 'not heard'); continue
+    g, X, gap = q; O = onsets(X, gap); o = O[0] * 1.0 + O[1] * .35 + O[2] * .4 + O[3] * .8; o = np.convolve(o, [.2, .6, .2], 'same'); known = HINT[s['t']] if s['t'] in HINT else S[s['t']].get('bpm'); dur = len(o) / FS
+    if known:
+        while known >= 134: known /= 2
+        while known < 62: known *= 2
+    parts = [x for x in stretches(O, known)]; NN, TT, sure, shown = [], [], [], []; loud = 20 * np.log10(np.sqrt((X ** 2 * np.array([1, 1, 1, 2])[:, None]).sum(0)) + 1e-5); z = lambda x: x / (x.mean() + 1e-9)
+    # where one tempo hands over to the next: the moment after which the new beats fit better
+    fits = []
+    for a, b, bpm, _ in parts: a2, b2 = max(0, a - 12), min(dur, b + 12); fits.append((a2, settle(o[int(a2 * FS):int(b2 * FS)], bpm)))
+    for i in range(1, len(parts)):
+        c = parts[i][0]; lo, hi = max(parts[i - 1][0] + 8, c - 10), min(parts[i][1] - 8, c + 10)
+        if hi <= lo: continue
+        t = np.arange(lo, hi, .5); v = []
+        for a2, (b, k, good, rest, T, u, p) in fits[i - 1:i + 1]: v.append(np.interp(t, a2 + T, good / (rest + 1e-9)))
+        d = v[0] - v[1]; parts[i][0] = parts[i - 1][1] = float(t[int(np.argmax(np.cumsum(d)))])
+    for (a, e, _, r), (a2, (b, k, good, rest, T, u, p)) in zip(parts, fits):
+        bt = lambda n: np.interp(n, np.r_[T[0] - 30, T, T[-1] + 30] / p - np.r_[u[0], u, u[-1]], np.r_[T[0] - 30, T, T[-1] + 30]) + a2; nb = np.arange(np.floor((a - a2) / p) - 3, np.ceil((e - a2) / p) + 4); tb = bt(nb); ok = (tb > a) & (tb < e - .05); nb, tb = nb[ok], tb[ok]
+        if len(nb) < 8: continue
+        pick = lambda y, w=3: np.array([y[max(0, int(x * FS) - w):int(x * FS) + w + 1].max() for x in tb]); kick, snare, body = pick(O[0]), pick(O[3]), pick(O[1]) + pick(O[2]); lb = np.array([loud[int(x * FS):int((x + p) * FS) + 1].mean() for x in tb]); nov = np.zeros(len(tb))
+        for i in range(8, len(tb) - 8): nov[i] = abs(lb[i:i + 8].mean() - lb[i - 8:i].mean())
+        nov = np.maximum(0, nov - np.percentile(nov, 80)); par = [(z(kick)[(nb % 2) == w].mean() - z(snare)[(nb % 2) == w].mean()) for w in (0, 1)]; bar = [.5 * par[w % 2] + .5 * z(kick)[nb % 4 == w].mean() + .25 * z(body)[nb % 4 == w].mean() + .12 * z(nov)[nb % 4 == w].mean() for w in range(4)]; one = int(np.argmax(bar)); n = nb - nb[0] - ((one - nb[0]) % 4)
+        # count on from the part before, so that bars stay bars
+        if NN: prev = NN[-1][-1] + (tb[0] - TT[-1][-1]) / p; n = n - n[0] + 0; off = (nb[0] - one) % 4; n = n + off + 4 * round((prev - off) / 4); n = n + (4 if n[0] <= NN[-1][-1] + .4 * (tb[0] - TT[-1][-1]) / p else 0)
+        NN.append(n); TT.append(tb); m = (T + a2 > a) & (T + a2 < e); sure.append((float(np.mean(good[m]) / np.mean(rest[m])) if m.any() else 1, e - a)); shown.append(f"{a:.0f}-{e:.0f}s {b:.2f} ({r:.2f}, held {sure[-1][0]:.2f})")
+    if not NN: print(s['t'], 'nothing steady'); continue
+    nn, tb = np.concatenate(NN).astype(int), np.concatenate(TT); n0 = int(np.ceil(nn[0] / 4) * 4); held = sum(v * w for v, w in sure) / sum(w for _, w in sure)
+    # how hard each bar hits, 0 to 9, and the drops: the bass comes in hard after a thin bar or two
+    bars = np.arange(n0, nn[-1] - 2, 4); at_ = np.interp(np.r_[bars, bars[-1] + 4], nn, tb); cutp = [(int(x * FS), max(int(x * FS) + 1, int(y * FS))) for x, y in zip(at_, at_[1:])]; lev = np.array([loud[x:y].mean() for x, y in cutp]); low = np.array([20 * np.log10(X[0][x:y].mean() + 1e-5) for x, y in cutp]); lo, hi = np.percentile(lev, 8), np.percentile(lev, 92); lv = np.clip((lev - lo) / max(5.0, hi - lo), 0, 1); drops = []
+    for i in range(1, len(bars) - 1):
+        j = low[i:i + 2].mean() - low[max(0, i - 2):i].mean() + .5 * (lev[i:i + 2].mean() - lev[max(0, i - 2):i].mean())
+        if j > 7 and lv[i] > .5 and bars[i] > 4: drops.append((j, int(bars[i])))
+    keep = []
+    for j, x in sorted(drops, reverse=True):
+        if all(abs(x - y) >= 24 for y in keep) and len(keep) < 5: keep.append(x)
+    edge = set(int(x[0]) for x in NN) | set(int(x[-1]) for x in NN) if len(NN) > 1 else set()
+    an = [[round(float(t0 + x) - SHIFT, 3), int(m)] for x, m in zip(tb, nn) if m % 8 == 0 or m in edge]; main = max(zip([x[1] - x[0] for x in parts], [f[1][0] for f in fits]))[1]
+    out[s['t']] = dict(bpm=round(main, 2), sure=round(held, 2), a=an, f=n0, l=''.join(str(int(round(v * 9))) for v in lv), x=sorted(keep)); print(f"{s['t'][:27]:27} known {known or 0:6.1f}  held {held:4.2f}  " + ' | '.join(shown) + f"  {out[s['t']]['l'][:40]} drops {sorted(keep)}")
+if not only:
+    J = {k: {q: v[q] for q in ('bpm', 'a', 'f', 'l', 'x')} for k, v in out.items() if v['sure'] >= 1.3}; json.dump(J, open('public/live.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(J), 'kept of', len(out), [k for k in out if k not in J])
