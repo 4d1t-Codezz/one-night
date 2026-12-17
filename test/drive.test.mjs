@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Drive, pilot, laneX, LANES, CAR, WALL, LEN, bend } from '../src/drive/sim.js';
+
+const GO = { steer: 0, gas: 1, stop: 0, boost: false }, alone = (o = {}) => { const d = new Drive({ seed: 1, ...o }); d.cars = []; d.fill = () => {}; return d; };
+const run = (d, f, max = 400) => { while (!d.done && d.t < max) d.step(1 / 60, f(d)); return d; };
+
+test('the same seed gives the same drive', () => { const a = run(new Drive({ seed: 4 }), pilot), b = run(new Drive({ seed: 4 }), pilot); assert.equal(a.t, b.t); assert.equal(a.points, b.points); });
+test('the car reaches top speed, and boost goes past it', () => { const d = alone(); for (let i = 0; i < 1200; i++) d.step(1 / 60, GO); assert.ok(d.v > CAR.top * 0.93 && d.v <= CAR.top, `${d.v}`); d.boost = 1; for (let i = 0; i < 150; i++) d.step(1 / 60, { ...GO, boost: true }); assert.ok(d.v > CAR.top + 3, `${d.v}`); });
+test('steering moves one lane in well under a second', () => { const d = alone(); d.v = 70; const x = d.x; for (let i = 0; i < 36; i++) d.step(1 / 60, { ...GO, steer: 1 }); assert.ok(d.x - x > 3.7, `${d.x - x}`); });
+test('the frame rate does not change the result much', () => { const f = h => { const d = alone(); for (let t = 0; t < 8; t += h) d.step(h, { ...GO, steer: Math.sin(t) * 0.5 }); return d; }, a = f(1 / 60), b = f(1 / 30); assert.ok(Math.abs(a.s - b.s) < 4); assert.ok(Math.abs(a.x - b.x) < 0.6); });
+test('walls hold the car and cost speed', () => { const d = alone(); d.v = 70; for (let i = 0; i < 180; i++) d.step(1 / 60, { ...GO, steer: 1 }); assert.ok(Math.abs(d.x) <= WALL - CAR.wide / 2 + 1e-9); assert.ok(d.v < 70); assert.equal(d.events[0].type, 'wall'); });
+const beside = gap => { const d = alone(); d.v = 70; d.s = 600; d.x = 0; d.cars = [{ id: 1, k: 0, len: 4.7, wide: 1.86, s: 660, x: -(gap + (1.86 + CAR.wide) / 2), lane: 1, to: 1, v: 30, want: 30, sig: 0, sigT: 0, brake: 0, vx: 0, yaw: 0, rel: 60, c: 0, next: 1e9, hit: 0 }]; d.traffic = function (dt) { for (const c of this.cars) c.s += c.v * dt; }; for (let i = 0; i < 150; i++) { d.x = 0; d.vx = 0; d.step(1 / 60, GO); } return d; };
+test('passing close counts once, and closer is worth more', () => { const a = beside(1.1), b = beside(0.3); assert.equal(a.near, 1); assert.equal(b.near, 1); assert.ok(b.points > a.points); assert.equal(b.close, 1); });
+test('passing with a full lane of room is not a near miss', () => assert.equal(beside(2).near, 0));
+test('driving into a car slows you down, ends the run and is counted', () => { const d = beside(-1.6); assert.equal(d.crashes, 1); assert.equal(d.combo, 0); assert.ok(d.events.some(e => e.type === 'crash')); });
+test('there is always a way through: no wall of four cars ahead', () => { let bad = 0, all = 0; for (let seed = 1; seed <= 8; seed++) { const d = new Drive({ seed }); while (!d.done && d.t < 400) { d.step(1 / 60, pilot(d)); if (Math.round(d.t * 60) % 30 === 0) { const A = d.cars.filter(c => c.s > d.s + 40 && c.s < d.s + 300).sort((a, b) => a.s - b.s); for (const c of A) { all++; const L = new Set(A.filter(o => o.s >= c.s && o.s < c.s + 9).map(o => Math.round((o.x - laneX(0)) / 3.7))); if (L.size >= LANES) bad++; } } } } assert.ok(bad / all < 0.004, `${bad} of ${all}`); });
+test('a careful driver arrives in about two minutes with few crashes', () => { const R = []; for (let seed = 1; seed <= 10; seed++) R.push(run(new Drive({ seed }), pilot)); for (const d of R) { assert.ok(d.done); assert.ok(d.t > 80 && d.t < 260, `${d.t}`); } const c = R.reduce((a, d) => a + d.crashes, 0) / R.length; assert.ok(c < 3, `${c} crashes a run, ${R.map(d => d.t.toFixed(0))}`); });
+test('bends are gentle enough to hold at full speed', () => { for (let s = 0; s < LEN; s += 10) assert.ok(Math.abs(bend(s)) * CAR.boost ** 2 * 0.1 < 4); });
