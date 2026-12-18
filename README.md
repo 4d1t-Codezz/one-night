@@ -52,13 +52,16 @@ On Windows you can double-click `Ye Live.bat` after the first build. The game op
 | Mouse | Look around (click the picture first, Esc gives the mouse back) |
 | W A S D | Walk on the dome |
 | E, Space, Q, F | Get them singing, jump, dance, phones up |
-| 1 to 6 | Flames, fireworks, smoke, strobe, blackout, bass drop |
+| 1 to 7 | Flames, fireworks, smoke, strobe, blackout, bass drop, crowd blinders. They fire the moment you press. Hold flames, smoke, strobe or blinders to keep them going |
 | C | Camera: your eyes, behind you, in the crowd, upper deck, film |
-| G, B | Change the picture on the globe, change the beams |
+| Tab | The light desk: beams, two colours, how the lamps move and flash, speed, the globe, lasers, your spotlight, brightness, beam width, haze, light on the crowd |
+| B, V, R, X, G | Next beams, colour, movement, flashing, picture on the globe |
+| [ ] and - = | Brightness down and up, beams narrower and wider |
+| 8, 9, 0 | White flash, spotlight on you, give the lights back to the show |
 | L, N | Song list, next song |
 | T, M, H | Lyrics box, microphone, hide the buttons |
 
-Leave the controls alone and he moves by himself, and the buttons fade out of the way. If the bobbing view bothers you, turn on "Steadier view when he dances" in Options. Touch and gamepad work too.
+The show runs its own lights: beams swing and chase with the song, pull down just before a drop and hit on it. Anything you pick on the light desk stays yours until you hand it back. Leave the controls alone and he moves by himself, and the buttons fade out of the way. If the bobbing view bothers you, turn on "Steadier view when he dances" in Options. Touch and gamepad work too.
 
 ## Sound
 
@@ -88,6 +91,7 @@ Estimated or made up:
 Three.js and Vite, with no game engine. A few parts worth a look:
 - `src/show/houston.js`: the dome. The cloth is lit by four projectors, so he throws a real shadow in the Earth under him.
 - `src/core/rig.js`: light beams worked out per pixel through haze.
+- `src/show/lights.js` and `src/show/lightdesk.js`: how the lamps move and flash, and the desk the player runs them from. Lamps turn at the speed of real ones, blinders cool to orange, and smoke in the air makes every beam show more. `tools/lights.py` checks that each button shows in the next frame and that the flash lands on the drop.
 - `src/show/dancer.js`: the dancing. Feet stay planted, legs and arms follow, and the camera rides on the same head.
 - `tools/find_live_beats.py`: finds the beat, the bars, how hard each bar hits and the drops of each song in the recording, and follows songs that change speed. Only these times are kept, in `public/live.json`. `tools/check_beats.py`, `tools/onbeat.py` and `tools/drops.py` check the beats, the moves and the landings.
 - `src/core/people.js`: more than 41,000 moving people in the stands.

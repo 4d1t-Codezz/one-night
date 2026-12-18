@@ -14,17 +14,32 @@ const PATTERNS = {
   circle: (u, v, b) => [Math.cos(b * 0.785 + u * 6.283) * 0.5, Math.sin(b * 0.785 + u * 6.283) * 0.5, 0.95], crowd: (u, v, b) => [(u - 0.5) * 1.5, 0.75 + 0.2 * Math.sin(b * 0.78 + v * 3), 1], split: (u, v, b, t, p) => [(u > 0.5 ? 1 : -1) * (0.25 + 0.25 * Math.sin(b * 0.39)), 0, Math.floor(b) % 2 === (u > 0.5 ? 1 : 0) ? 0.4 + p : 0.35],
 };
 const CALMP = ['breathe', 'down', 'wave', 'fan'], BIGP = ['rows', 'sweep', 'split', 'cross', 'circle', 'chase', 'pulse', 'crowd'];
+/** how moving lamps swing. u: place round the ring 0 to 1, i: lamp number, b: beats. Gives [sideways, in and out], about a quarter turn at 1 */
+export const MOVE = {
+  still: () => [0, 0], sway: (u, i, b) => [0.42 * Math.sin(b * 0.785), 0.2 * Math.sin(b * 0.393 + 1)], wave: (u, i, b) => [0, 0.7 * Math.sin(b * 1.571 - u * 18.85)],
+  circle: (u, i, b) => [0.55 * Math.cos(b * 1.571 + u * 6.283), 0.55 * Math.sin(b * 1.571 + u * 6.283)], inout: (u, i, b) => [0, -0.75 * Math.cos(b * 1.571)], wild: (u, i, b) => [1.1 * Math.sin(b * 0.9 + i * 2.4), 0.9 * Math.sin(b * 0.7 + i * 1.7 + 1)],
+};
+/** how bright each lamp is from moment to moment. p: the kick, 1 on the beat and fading */
+export const FLASH = {
+  steady: () => 1, beat: (u, i, b, p) => 0.45 + 0.9 * p, breathe: (u, i, b) => 0.62 + 0.38 * Math.sin(b * 0.785 + u * 6.283),
+  chase: (u, i, b) => ((Math.floor(u * 8 + 1e-4) - Math.floor(b * 2)) % 8 + 8) % 8 < 2 ? 1.35 : 0.07, flip: (u, i, b) => (i + Math.floor(b)) % 2 ? 0.05 : 1.3,
+  sparkle: (u, i, b) => { const q = Math.sin(i * 127.1 + Math.floor(b * 4) * 311.7) * 43758.5453; return q - Math.floor(q) > 0.7 ? 1.6 : 0.05; },
+};
+/** what the show picks by itself: calm bars sway and breathe, big bars chase and flip. sec: which eight bars we are in, lv: how hard they hit, 0 to 1 */
+export function autoFx(sec, lv) { if (lv < 0.38) return [['sway', 'still', 'wave'][sec % 3], sec % 2 ? 'breathe' : 'steady']; if (lv < 0.7) return [['wave', 'sway', 'circle', 'inout'][sec % 4], ['beat', 'steady', 'beat', 'chase'][sec % 4]]; return [['circle', 'wild', 'wave', 'inout', 'wild'][sec % 5], ['beat', 'chase', 'flip', 'beat', 'sparkle'][sec % 5]]; }
 const D = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), N = new THREE.Vector3();
 export class Desk {
-  constructor(rig) { this.rig = rig; this.groups = []; this.mood = MOODS.amber; this.dark = 0; this.darkTo = 0; this.strobe = 0; this.master = 1; this.hit = 0; this.soft = false; this.keyK = 1; }
+  constructor(rig) { this.rig = rig; this.groups = []; this.mood = MOODS.amber; this.dark = 0; this.darkTo = 0; this.strobe = 0; this.t0 = 0; this.hz = 11; this.flash = 1; this.master = 1; this.hit = 0; this.soft = false; this.keyK = 1; this.spot = 1; this.spotK = 1; }
+  /** flash for this long, starting with a flash right now */
+  strobeFor(sec, t = this.now) { if (!(this.strobe > 0)) this.t0 = t; this.strobe = Math.max(this.strobe, sec); }
   /** lamps: list with .p and .d set; col picks the mood's first or second colour */
   group(name, lamps, { col = 'a', k = 1, calm = CALMP, big = BIGP, fixed = false, swing = 1 } = {}) { const g = { name, lamps, col, k, calm, big, fixed, swing, pat: calm[0], old: calm[0], mix: 1, on: 1 }; lamps.forEach((l, i) => { l.b = l.d.clone(); l.k0 = l.k; l.u ??= lamps.length > 1 ? i / (lamps.length - 1) : 0.5; l.v ??= 0.5; l.cur = new THREE.Vector3(); }); this.groups.push(g); return g; }
   section(i, energy) { for (const [n, g] of this.groups.entries()) { const list = energy > 0.55 ? g.big : g.calm, p = list[(i * 7 + n * 3) % list.length]; if (p !== g.pat) { g.old = g.pat; g.pat = p; g.mix = 0; } g.on = energy > 0.3 || n % 2 === 0 || g.fixed ? 1 : 0.35; } }
   update(dt, t, beat, pulse, energy) {
-    this.dark += (this.darkTo - this.dark) * Math.min(1, dt * (this.darkTo ? 22 : 9)); this.hit = Math.max(0, this.hit - dt * 2.6); const M = this.mood; let s = 1; if (this.strobe > 0) { this.strobe -= dt; s = this.soft ? 0.7 + 0.5 * Math.sin(t * 8) : (t * 11) % 1 < 0.32 ? 2.6 : 0.03; } const open = (1 - this.dark) * this.master * s;
+    this.now = t; this.dark += (this.darkTo - this.dark) * Math.min(1, dt * (this.darkTo ? 42 : 20)); this.spotK += (this.spot - this.spotK) * Math.min(1, dt * 16); this.hit = Math.max(0, this.hit - dt * 2.6); const M = this.mood; let s = 1; this.flash = 1; if (this.strobe > 0) { this.strobe -= dt; this.flash = ((t - this.t0) * this.hz) % 1 < 0.24 ? 1 : 0; /* real strobes: a short hard flash, then black */ s = this.soft ? 0.7 + 0.5 * Math.sin(t * 8) : this.flash ? 2.6 : 0.03; } const open = (1 - this.dark) * this.master * s;
     for (const g of this.groups) { g.mix = Math.min(1, g.mix + dt * 1.3); const w = g.mix * g.mix * (3 - 2 * g.mix), A = PATTERNS[g.old], B = PATTERNS[g.pat], c = g.col === 'key' ? M.key : M[g.col], fl = this.hit;
       for (const l of g.lamps) { const p = B(l.u, l.v, beat, t, pulse); let dx = p[0], dz = p[1], k = p[2]; if (w < 1) { const q = A(l.u, l.v, beat, t, pulse); dx = q[0] + (dx - q[0]) * w; dz = q[1] + (dz - q[1]) * w; k = q[2] + (k - q[2]) * w; }
         if (!g.fixed) { N.copy(l.b); X.set(1, 0, 0).addScaledVector(N, -N.x); if (X.lengthSq() < 0.05) X.set(0, 0, 1).addScaledVector(N, -N.z); X.normalize(); Y.crossVectors(N, X); D.copy(N).addScaledVector(X, dx * g.swing).addScaledVector(Y, dz * g.swing).normalize(); l.d.lerp(D, Math.min(1, dt * 6)).normalize(); } else k = g.col === 'key' ? this.keyK : k;
-        l.k = l.k0 * g.k * g.on * (g.fixed ? open : open * (k * (0.55 + 0.6 * energy) + fl * 1.5)); if (g.col === 'key') l.k = l.k0 * g.k * this.keyK * (1 - this.dark) * (this.strobe > 0 && !this.soft ? 0.6 + 0.4 * s : 1); l.c.setRGB(c[0] + (1 - c[0]) * fl * 0.7, c[1] + (0.95 - c[1]) * fl * 0.7, c[2] + (0.85 - c[2]) * fl * 0.7); } }
+        l.k = l.k0 * g.k * g.on * (g.fixed ? open : open * (k * (0.55 + 0.6 * energy) + fl * 1.5)); if (g.col === 'key') l.k = l.k0 * g.k * this.keyK * this.spotK * (1 - this.dark) * (this.strobe > 0 && !this.soft ? 0.6 + 0.4 * s : 1); l.c.setRGB(c[0] + (1 - c[0]) * fl * 0.7, c[1] + (0.95 - c[1]) * fl * 0.7, c[2] + (0.85 - c[2]) * fl * 0.7); } }
   }
 }
